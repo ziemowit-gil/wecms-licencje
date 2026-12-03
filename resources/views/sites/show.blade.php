@@ -185,14 +185,19 @@
     @else
         <div class="table-wrap">
             <table>
-                <thead><tr><th scope="col">Usługa</th><th scope="col">Od</th><th scope="col">Do</th><th scope="col">Cena</th><th scope="col">Stan</th><th scope="col">Klucz</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
+                <thead><tr><th scope="col">Usługa</th><th scope="col">Od</th><th scope="col">Do</th><th scope="col" class="num-cell">Netto</th><th scope="col" class="num-cell">Brutto</th><th scope="col">Stan</th><th scope="col">Klucz</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
                 <tbody>
                     @foreach ($site->subscriptions as $sub)
                         <tr>
                             <td>{{ $sub->product->name }}<br><span class="muted">{{ $sub->product->typeLabel() }}</span></td>
                             <td>{{ $sub->starts_on->format('d.m.Y') }}</td>
                             <td>{{ $sub->expires_on?->format('d.m.Y') ?? 'bezterminowo' }}</td>
-                            <td>{{ $sub->priceLabel() }}</td>
+                            @if ($sub->unitPrice() === null)
+                                <td colspan="2">do ustalenia</td>
+                            @else
+                                <td class="num-cell">{{ \App\Hub\Money::format($sub->unitPrice()) }}</td>
+                                <td class="num-cell"><strong>{{ \App\Hub\Money::format($sub->unitGross()) }}</strong><br><span class="muted">VAT {{ \App\Hub\Invoicing::rateLabel($sub->product->vat_rate) }}</span></td>
+                            @endif
                             <td><span class="status status-{{ $sub->status() }}">{{ $sub->statusLabel() }}</span></td>
                             <td>
                                 @if ($sub->module_key)<code>{{ \Illuminate\Support\Str::limit($sub->module_key, 14) }}</code>
@@ -220,7 +225,7 @@
         <form method="post" action="{{ route('subscriptions.store', $site) }}" novalidate style="margin-top:1rem">
             @csrf
             @include('partials.field', ['name' => 'product_id', 'label' => 'Usługa', 'type' => 'select', 'required' => true,
-                'options' => $products->mapWithKeys(fn ($p) => [$p->id => $p->name.' ('.$p->priceLabel().')']), 'placeholder' => '— wybierz —'])
+                'options' => $products->mapWithKeys(fn ($p) => [$p->id => $p->name.' ('.($p->price_net === null ? $p->priceLabel() : \App\Hub\Money::format($p->price_net).' netto / '.\App\Hub\Money::format($p->priceGross()).' brutto'.($p->period === 'once' ? '' : ' / '.$p->periodLabel())).')']), 'placeholder' => '— wybierz —'])
             @include('partials.field', ['name' => 'starts_on', 'label' => 'Od', 'type' => 'date', 'required' => true, 'value' => today()->toDateString()])
             @include('partials.field', ['name' => 'expires_on', 'label' => 'Do', 'type' => 'date', 'hint' => 'Puste = okres z cennika (rok / miesiąc); dla jednorazowych bezterminowo.'])
             @include('partials.field', ['name' => 'price', 'label' => 'Cena indywidualna netto (zł)', 'hint' => 'Puste = cena z cennika. Używana przy odnowieniach.'])

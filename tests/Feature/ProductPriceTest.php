@@ -35,4 +35,19 @@ class ProductPriceTest extends TestCase
         $this->get(route('products.index'))->assertOk()->assertSee('Brutto')->assertSee("246,00\u{00A0}zł", false)->assertSee("200,00\u{00A0}zł", false);
         $this->get(route('products.edit', $product))->assertOk()->assertSee('Cenę wpisuję jako')->assertSee("brutto 246,00\u{00A0}zł", false);
     }
+
+    public function test_site_page_shows_net_and_gross_of_services(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $customer = \App\Models\Customer::create(['name' => 'Klient']);
+        $site = \App\Models\Site::create(['customer_id' => $customer->id, 'name' => 'Strona', 'domain' => 'strona.pl', 'hosting' => 'own']);
+        $product = Product::where('code', 'hosting-s89')->firstOrFail();
+        $product->update(['price_net' => 20000, 'vat_rate' => 23]);
+        $site->subscriptions()->create(['product_id' => $product->id, 'starts_on' => today(), 'expires_on' => today()->addYear()]);
+        $site->subscriptions()->create(['product_id' => $product->id, 'starts_on' => today(), 'price_net' => 10000]);
+
+        $this->get(route('sites.show', $site))->assertOk()
+            ->assertSee("246,00\u{00A0}zł", false)->assertSee("123,00\u{00A0}zł", false)->assertSee('VAT 23%')
+            ->assertSee("200,00\u{00A0}zł netto / 246,00\u{00A0}zł brutto / rok", false);
+    }
 }

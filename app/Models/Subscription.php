@@ -68,6 +68,14 @@ class Subscription extends Model
         return $price === null ? 'do ustalenia' : Money::format($price).' netto';
     }
 
+    /** Cena brutto w groszach (netto + VAT ze stawki produktu), null = do ustalenia. */
+    public function unitGross(): ?int
+    {
+        $price = $this->unitPrice();
+
+        return $price === null ? null : (int) round($price * (100 + (int) $this->product->vat_rate) / 100);
+    }
+
     public function status(): string
     {
         return match (true) {
