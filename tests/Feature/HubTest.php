@@ -169,4 +169,24 @@ class HubTest extends TestCase
         $this->assertSame('paid', $order->fresh()->status);
         $this->assertSame(1, Subscription::where('site_id', $site->id)->count());
     }
+
+    public function test_admin_login_link_is_signed_with_site_token_hash(): void
+    {
+        $this->actingAs(User::factory()->create(['email' => 'admin@example.org']));
+        $site = $this->site();
+        $this->post(route('sites.admin-login', $site))->assertSessionHas('error');
+
+        $token = $site->issueToken();
+        $response = $this->post(route('sites.admin-login', $site));
+        $location = $response->headers->get('Location');
+        $this->assertStringStartsWith('https://fundacja.example.org/wecms-hub/sso?t=', $location);
+
+        [$body, $sig] = explode('.', substr($location, strpos($location, '?t=') + 3));
+        $expected = rtrim(strtr(base64_encode(hash_hmac('sha256', $body, hash('sha256', $token), true)), '+/', '-_'), '=');
+        $this->assertSame($expected, $sig);
+        $payload = json_decode(base64_decode(strtr($body, '-_', '+/')), true);
+        $this->assertSame('fundacja.example.org', $payload['aud']);
+        $this->assertSame('admin@example.org', $payload['email']);
+        $this->assertLessThanOrEqual(time() + 60, $payload['exp']);
+    }
 }

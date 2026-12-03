@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Hub\AdminLogin;
 use App\Licensing\LicenseIssuer;
 use App\Models\Activity;
 use App\Models\Customer;
@@ -86,6 +87,19 @@ class SiteController extends Controller
         Activity::log("Nowy token API dla {$site->domain} (poprzedni przestał działać).", site: $site);
 
         return redirect()->route('sites.show', $site)->with('new_token', $token);
+    }
+
+    /** Przekierowanie do panelu CMS z jednorazowym linkiem logowania administratora. */
+    public function adminLogin(Request $request, Site $site)
+    {
+        try {
+            $url = AdminLogin::url($site, (string) $request->user()->email, (string) $request->user()->name);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        Activity::log("Logowanie do panelu CMS {$site->domain} jako administrator.", site: $site);
+
+        return redirect()->away($url);
     }
 
     private function validated(Request $request, ?Site $site = null): array

@@ -4,6 +4,12 @@
     <div class="page-head">
         <h1>{{ $site->name }}</h1>
         <div class="actions">
+            @if ($site->api_token_hash)
+                <form method="post" action="{{ route('sites.admin-login', $site) }}" target="_blank" class="inline-form">
+                    @csrf
+                    <button type="submit" class="btn">Zaloguj do panelu CMS<span class="sr-only"> (otwiera nową kartę)</span></button>
+                </form>
+            @endif
             <a class="btn secondary" href="{{ route('sites.edit', $site) }}">Edytuj dane</a>
             <a class="btn" href="{{ route('orders.create', ['site' => $site->id]) }}">Nowa płatność</a>
         </div>

@@ -43,6 +43,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('witryny', SiteController::class)
         ->parameters(['witryny' => 'site'])
         ->names('sites');
+    Route::post('witryny/{site}/zaloguj', [SiteController::class, 'adminLogin'])->middleware('throttle:20,1')->name('sites.admin-login');
     Route::post('witryny/{site}/token', [SiteController::class, 'token'])->name('sites.token');
     Route::post('witryny/{site}/uslugi', [SubscriptionController::class, 'store'])->name('subscriptions.store');
     Route::get('uslugi/{subscription}/edytuj', [SubscriptionController::class, 'edit'])->name('subscriptions.edit');
