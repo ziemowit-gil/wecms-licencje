@@ -17,7 +17,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>{{ $title }}</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap">
-    <link rel="stylesheet" href="{{ asset('css/panel.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/panel.css').'?v='.filemtime(public_path('css/panel.css')) }}">
     <style>
         body.inv-body { background: #eceae4; color: #1d1d1a; font-family: Montserrat, system-ui, sans-serif; margin: 0; }
         .inv-toolbar { max-width: 56rem; margin: 1.5rem auto 0; padding: 0 1rem; display: flex; justify-content: flex-end; }

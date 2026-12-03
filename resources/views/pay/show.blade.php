@@ -6,7 +6,7 @@
     <meta name="robots" content="noindex, nofollow">
     <title>Płatność {{ $order->number }} — weCMS</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap">
-    <link rel="stylesheet" href="{{ asset('css/panel.css') }}">
+    <link rel="stylesheet" href="{{ asset('css/panel.css').'?v='.filemtime(public_path('css/panel.css')) }}">
 </head>
 <body>
 <main id="main" class="pay">
