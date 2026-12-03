@@ -31,6 +31,7 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/', DashboardController::class)->name('dashboard');
 
+    Route::post('klienci/helpdesk', [CustomerController::class, 'helpdeskSync'])->name('customers.helpdesk-sync');
     Route::resource('klienci', CustomerController::class)
         ->parameters(['klienci' => 'customer'])
         ->names('customers');
@@ -47,6 +48,7 @@ Route::middleware('auth')->group(function () {
     Route::resource('witryny', SiteController::class)
         ->parameters(['witryny' => 'site'])
         ->names('sites');
+    Route::post('witryny/{site}/sprawdz', [SiteController::class, 'check'])->middleware('throttle:20,1')->name('sites.check');
     Route::post('witryny/{site}/zaloguj', [SiteController::class, 'adminLogin'])->middleware('throttle:20,1')->name('sites.admin-login');
     Route::post('witryny/{site}/token', [SiteController::class, 'token'])->name('sites.token');
     Route::post('witryny/{site}/uslugi', [SubscriptionController::class, 'store'])->name('subscriptions.store');

@@ -34,7 +34,7 @@
         <div class="table-wrap">
             <table>
                 <caption class="sr-only">Witryny — {{ $sites->total() }} pozycji</caption>
-                <thead><tr><th scope="col">Witryna</th><th scope="col">Klient</th><th scope="col">Hosting</th><th scope="col">Usługi</th><th scope="col">Połączenie z CMS</th></tr></thead>
+                <thead><tr><th scope="col">Witryna</th><th scope="col">Klient</th><th scope="col">Hosting</th><th scope="col">Usługi</th><th scope="col">Połączenie z CMS</th><th scope="col">Stan</th></tr></thead>
                 <tbody>
                     @foreach ($sites as $site)
                         <tr>
@@ -43,6 +43,8 @@
                             <td>{{ $site->hostingLabel() }}@if ($site->server) <span class="muted">({{ $site->server }})</span>@endif</td>
                             <td>{{ $site->subscriptions_count }}</td>
                             <td><span class="status status-{{ $site->connectionState() }}">{{ $site->connectionLabel() }}</span></td>
+                            @php($issues = collect($site->issues())->where('level', '!=', 'info'))
+                            <td>@if ($issues->isEmpty())<span class="status status-connected">W porządku</span>@else<span class="status {{ $issues->contains('level', 'error') ? 'status-expired' : 'status-pending' }}">{{ $issues->count() }} {{ $issues->count() === 1 ? 'uwaga' : ($issues->count() < 5 ? 'uwagi' : 'uwag') }}</span>@endif</td>
                         </tr>
                     @endforeach
                 </tbody>

@@ -57,6 +57,35 @@
         </div>
     </div>
 
+    @php($issues = $site->issues())
+    <div class="card">
+        <h2 style="margin-top:0">Stan instalacji</h2>
+        @if ($issues)
+            <ul class="issues">
+                @foreach ($issues as $issue)
+                    <li class="lvl-{{ $issue['level'] }}"><strong>{{ ['error' => 'Błąd', 'warn' => 'Uwaga', 'info' => 'Informacja'][$issue['level']] }}:</strong> {{ $issue['text'] }}</li>
+                @endforeach
+            </ul>
+        @else
+            <p class="status status-connected">Wszystko w porządku.</p>
+        @endif
+        @if ($site->health)
+            <dl class="details">
+                <dt>Strona</dt><dd>{{ \App\Hub\SiteHealth::httpLabel($site->health['http'] ?? null) }}@if (! empty($site->health['ms'])), {{ $site->health['ms'] }} ms @endif</dd>
+                <dt>Certyfikat SSL</dt><dd>{{ ! empty($site->health['ssl_expires_at']) ? 'ważny do '.date('d.m.Y', strtotime($site->health['ssl_expires_at'])) : '—' }}</dd>
+                @if (! empty($site->last_report['cms_version']))<dt>Wersja weCMS</dt><dd>{{ $site->last_report['cms_version'] }}@if (\App\Hub\SiteHealth::latestVersion()) <span class="muted">(najnowsza {{ \App\Hub\SiteHealth::latestVersion() }})</span>@endif</dd>@endif
+                <dt>Sprawdzono</dt><dd>{{ $site->health_checked_at?->format('d.m.Y H:i') }}</dd>
+            </dl>
+        @endif
+        <form method="post" action="{{ route('sites.check', $site) }}">
+            @csrf
+            <button type="submit" class="btn secondary">Sprawdź teraz</button>
+        </form>
+        @if ($site->customer->helpdesk)
+            <p style="margin-top:1rem">Helpdesk: <a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->helpdesk['code'] }}</a> — otwarte zgłoszenia: <strong>{{ $site->customer->openTickets() }}</strong></p>
+        @endif
+    </div>
+
     <h2>Usługi i licencje</h2>
     @if ($site->subscriptions->isEmpty())
         <p class="muted">Witryna nie ma jeszcze usług.</p>

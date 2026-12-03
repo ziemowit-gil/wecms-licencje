@@ -43,6 +43,18 @@ class CustomerController extends Controller
         return view('customers.show', ['customer' => $customer->load('licenses', 'sites', 'orders.site', 'orders.customer')]);
     }
 
+    /** Odświeża dane z helpdesku dla wszystkich klientów. */
+    public function helpdeskSync()
+    {
+        try {
+            $r = \App\Hub\Helpdesk::sync();
+        } catch (\Throwable $e) {
+            return back()->with('error', 'Helpdesk: '.$e->getMessage());
+        }
+
+        return back()->with('status', "Helpdesk: powiązano {$r['matched']} z {$r['customers']} klientów.");
+    }
+
     public function edit(Customer $customer)
     {
         return view('customers.form', ['customer' => $customer]);
@@ -74,6 +86,8 @@ class CustomerController extends Controller
             'email' => ['nullable', 'email', 'max:255'],
             'contact_person' => ['nullable', 'string', 'max:255'],
             'nip' => ['nullable', 'string', 'max:20'],
+            'address' => ['nullable', 'string', 'max:500'],
+            'helpdesk_code' => ['nullable', 'string', 'max:20'],
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
     }

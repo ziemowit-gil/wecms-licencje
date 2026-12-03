@@ -7,7 +7,18 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Customer extends Model
 {
-    protected $fillable = ['name', 'email', 'contact_person', 'nip', 'notes'];
+    protected $fillable = ['name', 'email', 'contact_person', 'nip', 'address', 'notes', 'helpdesk_code'];
+
+    protected function casts(): array
+    {
+        return ['helpdesk' => 'array', 'helpdesk_synced_at' => 'datetime'];
+    }
+
+    /** Liczba otwartych zgłoszeń w helpdesku (z ostatniej synchronizacji). */
+    public function openTickets(): int
+    {
+        return (int) ($this->helpdesk['open_count'] ?? 0);
+    }
 
     public function licenses(): HasMany
     {

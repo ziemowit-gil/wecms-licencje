@@ -27,6 +27,11 @@ class DashboardController extends Controller
             'ownHosting' => Site::where('hosting', 'own')->count(),
             'pendingOrders' => Order::pending()->with('customer', 'site')->orderBy('due_on')->get(),
             'expiringSubs' => Subscription::expiringWithin((int) config('hub.renewal_days'))->with('site', 'product')->orderBy('expires_on')->get(),
+            'attention' => Site::with('customer')->orderBy('name')->get()
+                ->map(fn (Site $s) => ['site' => $s, 'issues' => array_values(array_filter($s->issues(), fn ($i) => $i['level'] !== 'info'))])
+                ->filter(fn ($r) => $r['issues'] !== [])->values(),
+            'openTickets' => (int) Customer::whereNotNull('helpdesk')->get()->sum(fn (Customer $c) => $c->openTickets()),
+            'helpdeskOn' => \App\Hub\Helpdesk::configured(),
             'staleSites' => Site::whereNotNull('api_token_hash')->where(fn ($q) => $q->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subDays(3)))->orderBy('name')->get(),
         ]);
     }

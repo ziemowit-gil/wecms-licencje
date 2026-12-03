@@ -21,7 +21,7 @@ class Site extends Model
 
     protected function casts(): array
     {
-        return ['last_seen_at' => 'datetime', 'last_report' => 'array'];
+        return ['last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -51,6 +51,12 @@ class Site extends Model
     public static function findByToken(?string $token): ?self
     {
         return $token ? static::where('api_token_hash', hash('sha256', $token))->first() : null;
+    }
+
+    /** Problemy instalacji do pokazania na pulpicie (wersja, PHP, kontakt, HTTP, SSL). */
+    public function issues(): array
+    {
+        return \App\Hub\SiteHealth::issues($this);
     }
 
     public function hostingLabel(): string

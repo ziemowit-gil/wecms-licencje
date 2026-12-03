@@ -89,6 +89,13 @@ class SiteController extends Controller
         return redirect()->route('sites.show', $site)->with('new_token', $token);
     }
 
+    public function check(Site $site)
+    {
+        \App\Hub\SiteHealth::check($site);
+
+        return redirect()->route('sites.show', $site)->with('status', 'Sprawdzono witrynę '.$site->domain.'.');
+    }
+
     /** Przekierowanie do panelu CMS z jednorazowym linkiem logowania administratora. */
     public function adminLogin(Request $request, Site $site)
     {

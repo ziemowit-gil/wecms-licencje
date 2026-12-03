@@ -5,6 +5,18 @@ return [
     // Publiczna strona /darmowy-token: każdy może zarejestrować instalację wersji bezpłatnej i dostać token.
     'public_tokens' => (bool) env('HUB_PUBLIC_TOKENS', true),
 
+    // Stan instalacji. Najnowsza wersja weCMS: pusta = najwyższa zgłoszona przez instalacje.
+    'latest_cms_version' => env('HUB_LATEST_CMS_VERSION', ''),
+    'min_php' => env('HUB_MIN_PHP', '8.3'),
+    'ssl_warn_days' => (int) env('HUB_SSL_WARN_DAYS', 14),
+    'health_timeout' => (int) env('HUB_HEALTH_TIMEOUT', 10),
+
+    // Helpdesk FreeScout z modułem FeerCrm (token = FEERCRM_HUB_TOKEN w .env FreeScout).
+    'helpdesk' => [
+        'url' => env('HUB_HELPDESK_URL', ''),
+        'token' => env('HUB_HELPDESK_TOKEN', ''),
+    ],
+
     // Ile dni przed końcem usługi powstaje zamówienie odnowienia (`hub:renewals`) i usługa jest „wygasa wkrótce”.
     'renewal_days' => (int) env('HUB_RENEWAL_DAYS', 30),
 

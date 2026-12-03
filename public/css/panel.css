@@ -144,3 +144,11 @@ body.has-sidebar > main { max-width: 1240px; width: 100%; margin: 0; padding: 2r
 
 /* Pułapka na boty w formularzu publicznym */
 .hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+
+/* Stan instalacji: lista problemów */
+.issues { list-style: none; margin: 0 0 1rem; padding: 0; }
+.issues li { margin: 0 0 .35rem; padding-left: 1.1rem; position: relative; }
+.issues li::before { content: ""; position: absolute; left: 0; top: .5em; width: .55rem; height: .55rem; border-radius: 50%; background: currentColor; }
+.issues .lvl-error { color: var(--danger); font-weight: 600; }
+.issues .lvl-warn { color: var(--warn); }
+.issues .lvl-info { color: var(--muted); }

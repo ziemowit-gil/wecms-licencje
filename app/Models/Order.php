@@ -34,7 +34,7 @@ class Order extends Model
 
     protected function casts(): array
     {
-        return ['due_on' => 'date', 'paid_at' => 'datetime', 'reminded_at' => 'datetime', 'total_net' => 'integer', 'total_gross' => 'integer'];
+        return ['due_on' => 'date', 'paid_at' => 'datetime', 'reminded_at' => 'datetime', 'invoice_issued_on' => 'date', 'total_net' => 'integer', 'total_gross' => 'integer'];
     }
 
     protected static function booted(): void

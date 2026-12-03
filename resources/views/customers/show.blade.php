@@ -15,9 +15,43 @@
             <dt>Osoba kontaktowa</dt><dd>{{ $customer->contact_person ?? '—' }}</dd>
             <dt>E-mail</dt><dd>@if ($customer->email)<a href="mailto:{{ $customer->email }}">{{ $customer->email }}</a>@else — @endif</dd>
             <dt>NIP</dt><dd>{{ $customer->nip ?? '—' }}</dd>
+            @if ($customer->address)<dt>Adres</dt><dd>{!! nl2br(e($customer->address)) !!}</dd>@endif
             @if ($customer->notes)<dt>Notatki</dt><dd>{!! nl2br(e($customer->notes)) !!}</dd>@endif
         </dl>
     </div>
+
+    @if (\App\Hub\Helpdesk::configured())
+        <h2>Helpdesk</h2>
+        @if ($customer->helpdesk)
+            <p><a href="{{ $customer->helpdesk['url'] }}" rel="noopener">{{ $customer->helpdesk['code'] }} — {{ $customer->helpdesk['name'] }}</a>
+                — otwarte zgłoszenia: <strong>{{ $customer->openTickets() }}</strong>
+                <span class="muted">(stan z {{ $customer->helpdesk_synced_at?->format('d.m.Y H:i') }})</span></p>
+            @if (! empty($customer->helpdesk['tickets']))
+                <div class="table-wrap">
+                    <table>
+                        <caption class="sr-only">Otwarte zgłoszenia klienta</caption>
+                        <thead><tr><th scope="col">Numer</th><th scope="col">Temat</th><th scope="col">Stan</th><th scope="col">Ostatnia zmiana</th></tr></thead>
+                        <tbody>
+                            @foreach ($customer->helpdesk['tickets'] as $t)
+                                <tr>
+                                    <td><a href="{{ $t['url'] }}" rel="noopener">{{ $t['number'] }}</a></td>
+                                    <td>{{ $t['subject'] }}</td>
+                                    <td><span class="status status-{{ $t['status'] === 'pending' ? 'pending' : 'active' }}">{{ $t['status'] === 'pending' ? 'Oczekuje' : 'Otwarte' }}</span></td>
+                                    <td>{{ $t['updated_at'] ? \Illuminate\Support\Carbon::parse($t['updated_at'])->timezone(config('app.timezone'))->format('d.m.Y H:i') : '—' }}</td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        @else
+            <p class="muted">Nie znaleźliśmy tego klienta w helpdesku. Wpisz jego numer (np. K-01) w danych klienta albo uzupełnij NIP lub e-mail.</p>
+        @endif
+        <form method="post" action="{{ route('customers.helpdesk-sync') }}" style="margin-bottom:1.5rem">
+            @csrf
+            <button type="submit" class="btn secondary">Odśwież z helpdesku</button>
+        </form>
+    @endif
 
     <h2>Witryny</h2>
     @if ($customer->sites->isEmpty())

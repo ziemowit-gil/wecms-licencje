@@ -212,4 +212,51 @@ class HubTest extends TestCase
         config(['hub.public_tokens' => false]);
         $this->get(route('free-token.show'))->assertNotFound();
     }
+
+    public function test_site_health_issues_and_attention_list(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $site = $this->site();
+        $site->issueToken();
+        $site->forceFill(['last_seen_at' => now()->subDays(5), 'last_report' => ['cms_version' => '0.12.0', 'php' => '8.2.10'],
+            'health' => ['http' => 500, 'ms' => 120, 'ssl_expires_at' => now()->addDays(3)->toAtomString(), 'error' => null], 'health_checked_at' => now()])->save();
+        $other = Site::create(['customer_id' => $site->customer_id, 'name' => 'Druga', 'domain' => 'druga.example.org', 'hosting' => 'own']);
+        $other->forceFill(['last_report' => ['cms_version' => '0.13.2']])->save();
+        \App\Hub\SiteHealth::forgetLatest();
+
+        $texts = collect($site->fresh()->issues())->pluck('text')->implode(' | ');
+        $this->assertStringContainsString('nie zgłasza się', $texts);
+        $this->assertStringContainsString('0.12.0 (najnowsza 0.13.2)', $texts);
+        $this->assertStringContainsString('Stare PHP 8.2.10', $texts);
+        $this->assertStringContainsString('błędem 500', $texts);
+        $this->assertStringContainsString('Certyfikat SSL wygasa', $texts);
+
+        $this->get(route('dashboard'))->assertOk()->assertSee('Wymaga uwagi')->assertSee('błędem 500');
+        $this->get(route('sites.show', $site))->assertOk()->assertSee('Stan instalacji');
+        $this->get(route('sites.index'))->assertOk()->assertSee('uwag');
+    }
+
+    public function test_helpdesk_sync_matches_customers(): void
+    {
+        config(['hub.helpdesk.url' => 'https://helpdesk.test', 'hub.helpdesk.token' => str_repeat('a', 48)]);
+        \Illuminate\Support\Facades\Http::fake(['helpdesk.test/*' => \Illuminate\Support\Facades\Http::response(['organizations' => [
+            ['id' => 1, 'code' => 'K-01', 'name' => 'Kreatywni', 'nip' => null, 'email' => null, 'website' => 'https://www.fundacja.example.org', 'url' => 'https://helpdesk.test/klienci/1',
+                'open_count' => 2, 'tickets' => [['number' => 'FEER-K01-003', 'subject' => 'Nie działa formularz', 'status' => 'active', 'updated_at' => now()->toIso8601String(), 'url' => 'https://helpdesk.test/conversation/9']], 'emails' => []],
+            ['id' => 2, 'code' => 'K-02', 'name' => 'Inna', 'nip' => '123-456-78-90', 'email' => 'inna@example.org', 'website' => null, 'url' => 'https://helpdesk.test/klienci/2', 'open_count' => 0, 'tickets' => [], 'emails' => []],
+        ]])]);
+        $site = $this->site();
+        $byNip = Customer::create(['name' => 'Inna', 'nip' => '1234567890']);
+        $none = Customer::create(['name' => 'Nikt', 'email' => 'nikt@example.org']);
+
+        $r = \App\Hub\Helpdesk::sync();
+        $this->assertSame(2, $r['matched']);
+        $this->assertSame('K-01', $site->customer->fresh()->helpdesk_code);
+        $this->assertSame(2, $site->customer->fresh()->openTickets());
+        $this->assertSame('K-02', $byNip->fresh()->helpdesk_code);
+        $this->assertNull($none->fresh()->helpdesk);
+
+        $this->actingAs(User::factory()->create());
+        $this->get(route('customers.show', $site->customer))->assertOk()->assertSee('FEER-K01-003')->assertSee('Nie działa formularz');
+        $this->get(route('dashboard'))->assertOk()->assertSee('Otwarte zgłoszenia klientów');
+    }
 }

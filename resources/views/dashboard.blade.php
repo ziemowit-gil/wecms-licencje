@@ -22,7 +22,30 @@
         <a class="stat" href="{{ route('orders.index', ['status' => 'pending']) }}"><span class="num">{{ $pendingOrders->count() }}</span><span class="label">Płatności do zapłaty</span></a>
         <a class="stat" href="{{ route('orders.index', ['status' => 'pending']) }}"><span class="num" style="font-size:1.4rem">{{ \App\Hub\Money::format((int) $pendingOrders->sum('total_gross')) }}</span><span class="label">Do zapłaty brutto</span></a>
         <a class="stat" href="{{ route('sites.index') }}"><span class="num">{{ $expiringSubs->count() }}</span><span class="label">Usługi do odnowienia</span></a>
+        @if ($helpdeskOn)
+            <a class="stat" href="{{ rtrim(config('hub.helpdesk.url'), '/') }}" rel="noopener"><span class="num">{{ $openTickets }}</span><span class="label">Otwarte zgłoszenia klientów</span></a>
+        @endif
     </div>
+
+    <h2>Wymaga uwagi</h2>
+    @if ($attention->isEmpty())
+        <p class="status status-connected">Wszystkie instalacje w porządku.</p>
+    @else
+        <div class="table-wrap">
+            <table>
+                <caption class="sr-only">Instalacje z problemami</caption>
+                <thead><tr><th scope="col">Witryna</th><th scope="col">Co się dzieje</th></tr></thead>
+                <tbody>
+                    @foreach ($attention as $row)
+                        <tr>
+                            <td><a href="{{ route('sites.show', $row['site']) }}">{{ $row['site']->domain }}</a><br><span class="muted">{{ $row['site']->customer->name }}</span></td>
+                            <td><ul class="issues">@foreach ($row['issues'] as $issue)<li class="lvl-{{ $issue['level'] }}">{{ $issue['text'] }}</li>@endforeach</ul></td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
     <h2>Klucze weCMS</h2>
     <div class="grid">
         @foreach (\App\Models\License::STATUSES as $key => $label)
@@ -56,14 +79,6 @@
     <h2>Płatności do zapłaty</h2>
     @include('orders.table', ['orders' => $pendingOrders, 'showSite' => true])
 
-    @if ($staleSites->isNotEmpty())
-        <h2>Witryny bez kontaktu od 3 dni</h2>
-        <ul>
-            @foreach ($staleSites as $site)
-                <li><a href="{{ route('sites.show', $site) }}">{{ $site->domain }}</a> — {{ $site->connectionLabel() }}</li>
-            @endforeach
-        </ul>
-    @endif
 
     <h2>Klucze weCMS wygasające w ciągu {{ config('licensing.expiring_days') }} dni</h2>
     @if ($expiring->isEmpty())
