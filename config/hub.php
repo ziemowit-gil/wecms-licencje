@@ -17,6 +17,24 @@ return [
         'token' => env('HUB_HELPDESK_TOKEN', ''),
     ],
 
+    // Sprzedawca na fakturach i proformach.
+    'seller' => [
+        'name' => env('HUB_SELLER_NAME', ''),
+        'address' => env('HUB_SELLER_ADDRESS', ''),   // „ul. Przykładowa 1, 00-001 Miasto”
+        'nip' => env('HUB_SELLER_NIP', ''),
+        'place' => env('HUB_SELLER_PLACE', ''),       // miejsce wystawienia
+        'vat_note' => env('HUB_SELLER_VAT_NOTE', ''), // np. podstawa zwolnienia z VAT
+    ],
+
+    // Faktura wystawia się sama po opłaceniu zamówienia (lokalnie albo w Fakturowni).
+    'invoices_auto' => (bool) env('HUB_INVOICES_AUTO', true),
+
+    // Fakturownia (opcjonalnie; tam też wysyłka do KSeF): subdomena konta i token API.
+    'fakturownia' => [
+        'domain' => env('FAKTUROWNIA_DOMAIN', ''),
+        'token' => env('FAKTUROWNIA_API_TOKEN', ''),
+    ],
+
     // Ile dni przed końcem usługi powstaje zamówienie odnowienia (`hub:renewals`) i usługa jest „wygasa wkrótce”.
     'renewal_days' => (int) env('HUB_RENEWAL_DAYS', 30),
 

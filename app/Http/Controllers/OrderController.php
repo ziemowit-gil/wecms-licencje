@@ -89,6 +89,17 @@ class OrderController extends Controller
         return back()->with('status', 'Zapisano numer faktury.');
     }
 
+    public function issueInvoice(Order $order)
+    {
+        try {
+            \App\Hub\Invoicing::issue($order);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        return back()->with('status', 'Wystawiono fakturę '.$order->invoice_number.'.');
+    }
+
     public function cancel(Order $order, OrderService $orders)
     {
         try {

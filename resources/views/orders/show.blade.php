@@ -13,7 +13,14 @@
             <dt>Źródło</dt><dd>{{ \App\Models\Order::SOURCES[$order->source] ?? $order->source }}, {{ $order->created_at->format('d.m.Y H:i') }}</dd>
             <dt>Termin płatności</dt><dd>{{ $order->due_on?->format('d.m.Y') ?? '—' }}</dd>
             @if ($order->paid_at)<dt>Opłacono</dt><dd>{{ $order->paid_at->format('d.m.Y') }} ({{ \App\Models\Order::METHODS[$order->payment_method] ?? $order->payment_method }})</dd>@endif
-            <dt>Faktura</dt><dd>{{ $order->invoice_number ?: '—' }}</dd>
+            <dt>Faktura</dt><dd>{{ $order->invoice_number ?: '—' }}
+                @if ($order->invoice_external_id) <span class="muted">(Fakturownia)</span>@endif
+                @if (\App\Hub\Invoicing::hasInvoice($order) && (\App\Hub\Invoicing::sellerConfigured() || $order->invoice_pdf_url))
+                    — <a href="{{ route('pay.document', [$order->pay_token, 'faktura']) }}" target="_blank" rel="noopener">pokaż fakturę<span class="sr-only"> (nowa karta)</span></a>
+                @endif</dd>
+            @if ($order->status !== 'cancelled' && \App\Hub\Invoicing::sellerConfigured())
+                <dt>Proforma</dt><dd><a href="{{ route('pay.document', [$order->pay_token, 'proforma']) }}" target="_blank" rel="noopener">pokaż proformę<span class="sr-only"> (nowa karta)</span></a></dd>
+            @endif
             <dt>Link do płatności</dt><dd><a href="{{ $order->payUrl() }}">{{ $order->payUrl() }}</a></dd>
             @if ($order->notes)<dt>Uwagi</dt><dd>{!! nl2br(e($order->notes)) !!}</dd>@endif
         </dl>
@@ -56,6 +63,14 @@
             </form>
         </div>
     @elseif ($order->status === 'paid')
+        @unless (\App\Hub\Invoicing::hasInvoice($order))
+            <form method="post" action="{{ route('orders.issue-invoice', $order) }}" class="card" style="margin-top:1.5rem">
+                @csrf
+                <h2 style="margin-top:0">Faktura</h2>
+                <p class="muted">{{ \App\Hub\Invoicing::fakturowniaConfigured() ? 'Faktura powstanie w Fakturowni (stamtąd trafi do KSeF, jeśli masz to włączone).' : 'Faktura dostanie kolejny numer FV/n/rok i będzie do pobrania ze strony płatności.' }}</p>
+                <button type="submit" class="btn">Wystaw fakturę</button>
+            </form>
+        @endunless
         <form method="post" action="{{ route('orders.invoice', $order) }}" class="card" style="margin-top:1.5rem" novalidate>
             @csrf
             @include('partials.field', ['name' => 'invoice_number', 'label' => 'Numer faktury', 'value' => $order->invoice_number])

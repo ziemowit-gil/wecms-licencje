@@ -106,6 +106,15 @@ class OrderService
 
             Activity::log("Zamówienie {$order->number} opłacone (".(Order::METHODS[$method] ?? $method).').', order: $order);
         });
+
+        // Faktura po opłaceniu — błąd (np. brak danych sprzedawcy, Fakturownia nie odpowiada) nie cofa płatności.
+        if (config('hub.invoices_auto') && ! $order->fresh()->invoice_number && (Invoicing::fakturowniaConfigured() || Invoicing::sellerConfigured())) {
+            try {
+                Invoicing::issue($order->fresh());
+            } catch (\Throwable $e) {
+                Activity::log("Faktura do {$order->number} nie powstała: ".$e->getMessage(), order: $order);
+            }
+        }
     }
 
     public function cancel(Order $order): void

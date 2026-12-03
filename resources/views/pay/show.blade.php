@@ -34,6 +34,12 @@
             </tbody>
         </table>
     </div>
+    @if (\App\Hub\Invoicing::sellerConfigured() || $order->invoice_pdf_url)
+        <p>
+            @if (\App\Hub\Invoicing::sellerConfigured() && $order->status !== 'cancelled')<a href="{{ route('pay.document', [$order->pay_token, 'proforma']) }}">Faktura proforma (do druku lub PDF)</a>@endif
+            @if (\App\Hub\Invoicing::hasInvoice($order)) · <a href="{{ route('pay.document', [$order->pay_token, 'faktura']) }}">Faktura {{ $order->invoice_number }}</a>@endif
+        </p>
+    @endif
     <p>Do zapłaty: <span class="total">{{ $order->grossLabel() }}</span>
         @if ($order->status === 'pending' && $order->due_on)<br><span class="muted">Termin: {{ $order->due_on->format('d.m.Y') }}</span>@endif</p>
 

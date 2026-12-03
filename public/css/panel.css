@@ -152,3 +152,29 @@ body.has-sidebar > main { max-width: 1240px; width: 100%; margin: 0; padding: 2r
 .issues .lvl-error { color: var(--danger); font-weight: 600; }
 .issues .lvl-warn { color: var(--warn); }
 .issues .lvl-info { color: var(--muted); }
+
+/* Dokumenty do druku: proforma, faktura */
+.doc { max-width: 52rem; margin: 2rem auto; padding: 0 1rem; }
+.doc-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; border-bottom: 3px solid var(--ink); padding-bottom: 1rem; margin-bottom: 1.5rem; }
+.doc-head h1 { margin: 0; font-size: 1.6rem; }
+.doc-head h1 span { display: block; font-size: 1.1rem; font-weight: 700; }
+.doc-dates { display: grid; grid-template-columns: max-content auto; gap: .15rem 1rem; margin: 0; }
+.doc-dates dt { font-weight: 700; }
+.doc-dates dd { margin: 0; }
+.doc-parties { display: grid; grid-template-columns: 1fr 1fr; gap: 2rem; margin-bottom: 1.5rem; }
+.doc-parties h2 { font-size: .85rem; text-transform: uppercase; letter-spacing: .08em; margin: 0 0 .4rem; }
+.doc-table { width: 100%; border-collapse: collapse; margin-bottom: 1.5rem; font-size: .92rem; }
+.doc-table th, .doc-table td { border-bottom: 1px solid #c8c8c2; padding: .45rem .5rem; text-align: left; vertical-align: top; }
+.doc-table thead th { border-bottom: 2px solid var(--ink); }
+.doc-table .num-cell { text-align: right; white-space: nowrap; }
+.doc-vat { max-width: 30rem; margin-left: auto; }
+.doc-vat caption { text-align: left; font-weight: 700; padding-bottom: .3rem; }
+.doc-total { font-size: 1.3rem; font-weight: 800; }
+.doc-total span { font-size: .95rem; font-weight: 600; }
+@media (max-width: 640px) { .doc-parties { grid-template-columns: 1fr; } }
+@media print {
+    .no-print { display: none !important; }
+    .doc { margin: 0; max-width: none; padding: 0; }
+    body.doc-body { background: #fff; }
+    a { color: inherit; text-decoration: none; }
+}

@@ -22,6 +22,20 @@
         </div>
     @endif
 
+    <h2>Faktury</h2>
+    @if (\App\Hub\Invoicing::fakturowniaConfigured())
+        <p class="status status-connected">Fakturownia połączona ({{ config('hub.fakturownia.domain') }}.fakturownia.pl) — faktury powstają tam po opłaceniu zamówienia.</p>
+    @elseif (\App\Hub\Invoicing::sellerConfigured())
+        <p>Faktury lokalne (numer FV/n/rok, dokument do druku). Sprzedawca: <strong>{{ config('hub.seller.name') }}</strong>.</p>
+    @else
+        <div class="alert warn" role="status">Brak danych sprzedawcy — proformy i faktury się nie wystawią. Uzupełnij w <code>.env</code> usługi:
+            <code>HUB_SELLER_NAME</code>, <code>HUB_SELLER_ADDRESS</code>, <code>HUB_SELLER_NIP</code> (opcjonalnie <code>HUB_SELLER_PLACE</code>, <code>HUB_SELLER_VAT_NOTE</code>)
+            albo połącz Fakturownię: <code>FAKTUROWNIA_DOMAIN</code>, <code>FAKTUROWNIA_API_TOKEN</code>.</div>
+    @endif
+
+    <h2>Helpdesk</h2>
+    <p>{{ \App\Hub\Helpdesk::configured() ? 'Połączony z '.config('hub.helpdesk.url').' — numery klientów i otwarte zgłoszenia odświeżają się co 15 minut.' : 'Niepołączony (HUB_HELPDESK_URL, HUB_HELPDESK_TOKEN).' }}</p>
+
     <h2>Sprawdzanie licencji online</h2>
     <p>Instalacje mogą pytać o stan klucza (unieważnienie, zastąpienie):</p>
     <div class="key-box">POST {{ route('api.licenses.check') }}<br>{"key": "WCMS-…", "domain": "klient.pl"}</div>

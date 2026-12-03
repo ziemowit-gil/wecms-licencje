@@ -15,6 +15,7 @@ use Illuminate\Support\Facades\Route;
 // Publiczna strona płatności (link z CMS / e-maila) — token zamówienia zamiast logowania.
 Route::get('platnosc/{token}', [PaymentPageController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('pay.show');
 Route::post('platnosc/{token}/online', [PaymentPageController::class, 'online'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('pay.online');
+Route::get('platnosc/{token}/dokument/{kind}', [PaymentPageController::class, 'document'])->where(['token' => '[A-Za-z0-9]{40}', 'kind' => 'proforma|faktura'])->name('pay.document');
 Route::get('platnosc/{token}/powrot', [PaymentPageController::class, 'returned'])->where('token', '[A-Za-z0-9]{40}')->name('pay.return');
 
 // Publiczny token dla bezpłatnej wersji weCMS (HUB_PUBLIC_TOKENS=false wyłącza stronę).
@@ -61,6 +62,7 @@ Route::middleware('auth')->group(function () {
     Route::post('platnosci', [OrderController::class, 'store'])->name('orders.store');
     Route::get('platnosci/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('platnosci/{order}/oplacone', [OrderController::class, 'pay'])->name('orders.pay');
+    Route::post('platnosci/{order}/wystaw-fakture', [OrderController::class, 'issueInvoice'])->name('orders.issue-invoice');
     Route::post('platnosci/{order}/faktura', [OrderController::class, 'invoice'])->name('orders.invoice');
     Route::post('platnosci/{order}/anuluj', [OrderController::class, 'cancel'])->name('orders.cancel');
 

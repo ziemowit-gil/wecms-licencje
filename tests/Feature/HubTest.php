@@ -259,4 +259,39 @@ class HubTest extends TestCase
         $this->get(route('customers.show', $site->customer))->assertOk()->assertSee('FEER-K01-003')->assertSee('Nie działa formularz');
         $this->get(route('dashboard'))->assertOk()->assertSee('Otwarte zgłoszenia klientów');
     }
+
+    public function test_invoices_local_and_documents(): void
+    {
+        config(['hub.seller' => ['name' => 'Fundacja FEER', 'address' => 'ul. Testowa 1, 00-001 Warszawa', 'nip' => '1111111111', 'place' => 'Warszawa', 'vat_note' => '']]);
+        $site = $this->site();
+        $site->customer->update(['address' => "ul. Długa 5\n31-000 Kraków", 'nip' => '2222222222']);
+        $order = app(OrderService::class)->create($site, [Product::where('code', 'hosting-s89')->first()]);
+
+        $this->get(route('pay.document', [$order->pay_token, 'proforma']))->assertOk()->assertSee('Faktura proforma')->assertSee('Fundacja FEER')->assertSee('31-000 Kraków');
+        $this->get(route('pay.document', [$order->pay_token, 'faktura']))->assertNotFound();
+
+        app(OrderService::class)->markPaid($order, 'transfer');
+        $order->refresh();
+        $this->assertSame('FV/1/'.now()->year, $order->invoice_number);
+        $this->get(route('pay.document', [$order->pay_token, 'faktura']))->assertOk()->assertSee('FV/1/'.now()->year)->assertSee('Zapłacono');
+
+        $second = app(OrderService::class)->create($site, [Product::where('code', 'support')->first()]);
+        app(OrderService::class)->markPaid($second, 'transfer');
+        $this->assertSame('FV/2/'.now()->year, $second->fresh()->invoice_number);
+        $this->assertSame(['ul. Długa 5', '31-000', 'Kraków'], \App\Hub\Invoicing::splitAddress("ul. Długa 5\n31-000 Kraków"));
+    }
+
+    public function test_invoice_in_fakturownia(): void
+    {
+        config(['hub.fakturownia' => ['domain' => 'feer', 'token' => 'tok']]);
+        \Illuminate\Support\Facades\Http::fake(['feer.fakturownia.pl/*' => \Illuminate\Support\Facades\Http::response(['id' => 555, 'number' => 'FV 12/2026', 'view_url' => 'https://feer.fakturownia.pl/invoice/abc'], 201)]);
+        $order = app(OrderService::class)->create($this->site(), [Product::where('code', 'hosting-s89')->first()]);
+        app(OrderService::class)->markPaid($order, 'p24');
+        $order->refresh();
+
+        $this->assertSame('FV 12/2026', $order->invoice_number);
+        $this->assertSame('555', $order->invoice_external_id);
+        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => $r['invoice']['payment_type'] === 'online' && $r['invoice']['positions'][0]['total_price_gross'] === '1230.00');
+        $this->get(route('pay.document', [$order->pay_token, 'faktura']))->assertRedirect('https://feer.fakturownia.pl/invoice/abc');
+    }
 }
