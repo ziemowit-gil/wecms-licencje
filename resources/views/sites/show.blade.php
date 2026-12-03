@@ -12,7 +12,7 @@
             @endif
             <a class="btn secondary" href="{{ route('sites.summary', $site) }}" target="_blank" rel="noopener">Zestawienie<span class="sr-only"> (nowa karta)</span></a>
             <a class="btn secondary" href="{{ route('sites.edit', $site) }}">Edytuj dane</a>
-            <a class="btn" href="{{ route('orders.create', ['site' => $site->id]) }}">Nowa płatność</a>
+            @unless ($site->permanent)<a class="btn" href="{{ route('orders.create', ['site' => $site->id]) }}">Nowa płatność</a>@endunless
         </div>
     </div>
 
@@ -31,6 +31,7 @@
             <dl class="details">
                 <dt>Klient</dt><dd><a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->name }}</a></dd>
                 <dt>Domena</dt><dd><a href="https://{{ $site->domain }}" rel="noopener">{{ $site->domain }}</a></dd>
+                @if ($site->permanent)<dt>Wersja</dt><dd><strong class="status status-active">Pełna na stałe</strong> — nasza instalacja, bez licencji i płatności</dd>@endif
                 <dt>Hosting</dt><dd>{{ $site->hostingLabel() }}@if ($site->server) — {{ $site->server }}@endif</dd>
                 @if ($site->path)<dt>Katalog</dt><dd><code>{{ $site->path }}</code></dd>@endif
                 <dt>BIP podmiotu</dt><dd>{{ $site->bip_enabled ? 'uruchomiony' : 'nieaktywny' }}</dd>
@@ -180,8 +181,11 @@
     </section>
 
     <h2>Usługi i licencje</h2>
+    @if ($site->permanent)
+        <p>Pełna wersja na stałe: to nasza instalacja, nie potrzebuje licencji ani odnowień.</p>
+    @endif
     @if ($site->subscriptions->isEmpty())
-        <p class="muted">Witryna nie ma jeszcze usług.</p>
+        @unless ($site->permanent)<p class="muted">Witryna nie ma jeszcze usług.</p>@endunless
     @else
         <div class="table-wrap">
             <table>

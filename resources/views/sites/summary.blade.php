@@ -109,7 +109,7 @@
     @if ($report)
         <table class="sum-kv"><tbody>
             <tr><th scope="row">Wersja weCMS</th><td>{{ $report['cms_version'] ?? '—' }}</td></tr>
-            <tr><th scope="row">Wersja</th><td>{{ ($report['edition'] ?? '') === 'pro' ? 'płatna (pełna)' : 'darmowa' }}</td></tr>
+            <tr><th scope="row">Wersja</th><td>{{ $site->permanent ? 'pełna na stałe (nasza instalacja)' : (($report['edition'] ?? '') === 'pro' ? 'płatna (pełna)' : 'darmowa') }}</td></tr>
             <tr><th scope="row">Szablon</th><td>{{ $report['template'] ?? '—' }}</td></tr>
             <tr><th scope="row">PHP / Laravel</th><td>{{ $report['php'] ?? '—' }} / {{ $report['laravel'] ?? '—' }}</td></tr>
             <tr><th scope="row">BIP podmiotu</th><td>{{ $site->bip_enabled ? 'uruchomiony' : 'nieaktywny' }}</td></tr>

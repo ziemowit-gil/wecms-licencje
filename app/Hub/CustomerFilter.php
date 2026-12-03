@@ -98,9 +98,10 @@ class CustomerFilter
         return $q
             ->when($this->get('hosting') !== '', fn ($q) => $q->where('hosting', $this->get('hosting')))
             ->when($this->get('server') !== '', fn ($q) => $q->where('server', $this->get('server')))
-            ->when($this->get('edition') === 'free', fn ($q) => $q->where('last_report->edition', 'free'))
-            ->when($this->get('edition') === 'paid', fn ($q) => $q->whereNotNull('last_report->edition')->where('last_report->edition', '!=', 'free'))
-            ->when($this->get('edition') === 'unknown', fn ($q) => $q->whereNull('last_report->edition'))
+            ->when($this->get('edition') === 'free', fn ($q) => $q->where('permanent', false)->where('last_report->edition', 'free'))
+            ->when($this->get('edition') === 'paid', fn ($q) => $q->where(fn ($q) => $q->where('permanent', true)
+                ->orWhere(fn ($q) => $q->whereNotNull('last_report->edition')->where('last_report->edition', '!=', 'free'))))
+            ->when($this->get('edition') === 'unknown', fn ($q) => $q->where('permanent', false)->whereNull('last_report->edition'))
             ->when($this->get('product') !== '', fn ($q) => $q->whereHas('subscriptions', fn ($s) => $s
                 ->where('product_id', (int) $this->get('product'))->whereNull('cancelled_at')
                 ->where(fn ($s) => $s->whereNull('expires_on')->orWhereDate('expires_on', '>=', $today))))

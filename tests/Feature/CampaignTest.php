@@ -68,6 +68,13 @@ class CampaignTest extends TestCase
         $this->assertSame(['Gamma'], $names(['q' => 'gamma@']));
         $this->assertSame(['Alfa', 'Beta', 'Gamma'], $names(['hosting' => 'nieznany']));
 
+        // Nasza instalacja (feer.org.pl): pełna na stałe, liczy się jako płatna.
+        $c->sites()->create(['name' => 'FEER', 'domain' => 'feer.org.pl', 'hosting' => 'own', 'permanent' => true]);
+        $this->assertSame(['Beta', 'Gamma'], $names(['edition' => 'paid']));
+        $this->assertSame(['Alfa'], $names(['edition' => 'free']));
+        $this->assertSame([], $names(['edition' => 'unknown']));
+        $this->get(route('sites.show', $c->sites()->first()))->assertOk()->assertSee('Pełna na stałe')->assertDontSee('Nowa płatność');
+
         $this->get(route('customers.index'))->assertSee('Do zaznaczonych')->assertSee('Do wszystkich z filtra (3)');
     }
 

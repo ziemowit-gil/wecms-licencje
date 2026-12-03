@@ -17,7 +17,7 @@ class Site extends Model
         'client' => 'U klienta',
     ];
 
-    protected $fillable = ['customer_id', 'name', 'domain', 'hosting', 'server', 'path', 'branch', 'notes', 'bip_enabled'];
+    protected $fillable = ['customer_id', 'name', 'domain', 'hosting', 'server', 'path', 'branch', 'notes', 'bip_enabled', 'permanent'];
 
     protected $hidden = ['api_token_hash', 'demo_password', 'demo_password_hash', 'demo_accounts'];
 
@@ -36,7 +36,7 @@ class Site extends Model
 
     protected function casts(): array
     {
-        return ['bip_enabled' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'demo_accounts' => 'encrypted:array', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
+        return ['bip_enabled' => 'boolean', 'permanent' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'demo_accounts' => 'encrypted:array', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

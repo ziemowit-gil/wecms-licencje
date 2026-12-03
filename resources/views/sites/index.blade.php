@@ -41,7 +41,7 @@
                             <td><a href="{{ route('sites.show', $site) }}">{{ $site->name }}</a><br><span class="muted">{{ $site->domain }}</span></td>
                             <td><a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->name }}</a></td>
                             <td>{{ $site->hostingLabel() }}@if ($site->server) <span class="muted">({{ $site->server }})</span>@endif</td>
-                            <td>{{ $site->subscriptions_count }}</td>
+                            <td>@if ($site->permanent)pełna na stałe@else{{ $site->subscriptions_count }}@endif</td>
                             <td><span class="status status-{{ $site->connectionState() }}">{{ $site->connectionLabel() }}</span></td>
                             @php($issues = collect($site->issues())->where('level', '!=', 'info'))
                             <td>@if ($issues->isEmpty())<span class="status status-connected">W porządku</span>@else<span class="status {{ $issues->contains('level', 'error') ? 'status-expired' : 'status-pending' }}">{{ $issues->count() }} {{ $issues->count() === 1 ? 'uwaga' : ($issues->count() < 5 ? 'uwagi' : 'uwag') }}</span>@endif</td>

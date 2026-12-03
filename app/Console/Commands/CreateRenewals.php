@@ -22,6 +22,7 @@ class CreateRenewals extends Command
     public function handle(OrderService $orders): int
     {
         $subs = Subscription::expiringWithin((int) config('hub.renewal_days'))
+            ->whereHas('site', fn ($q) => $q->where('permanent', false))
             ->with('product', 'site.customer')->get()
             ->filter(fn (Subscription $s) => $s->product->isRecurring() && $s->unitPrice() !== null)
             ->reject(fn (Subscription $s) => Order::pending()->whereHas('items', fn ($q) => $q->where('subscription_id', $s->id))->exists());

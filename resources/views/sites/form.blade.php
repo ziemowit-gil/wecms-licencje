@@ -25,6 +25,10 @@
         <ul class="checks">
             <li><input type="checkbox" id="bip_enabled" name="bip_enabled" value="1" aria-describedby="bip_enabled-hint" @checked(old('bip_enabled', $site->bip_enabled))><label for="bip_enabled">Uruchom BIP podmiotu</label></li>
         </ul>
+        <ul class="checks">
+            <li><input type="checkbox" id="permanent" name="permanent" value="1" aria-describedby="permanent-hint" @checked(old('permanent', $site->permanent))><label for="permanent">Pełna wersja na stałe (nasza instalacja)</label></li>
+        </ul>
+        <p id="permanent-hint" class="muted">Np. feer.org.pl: nasz CMS na naszej stronie. Bez licencji, odnowień i płatności; panel nie pokazuje brakujących usług jako problemu.</p>
         <p id="bip_enabled-hint" class="muted">Bez zaznaczenia moduł BIP w połączonym weCMS pokazuje komunikat „Moduł BIP nieaktywny”. Zmiana dociera do CMS przy najbliższej synchronizacji.</p>
         @include('partials.field', ['name' => 'notes', 'label' => 'Notatki', 'type' => 'textarea', 'value' => $site->notes])
 

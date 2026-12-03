@@ -206,6 +206,7 @@ class SiteController extends Controller
             'notes' => ['nullable', 'string', 'max:5000'],
         ]);
         $data['bip_enabled'] = $request->boolean('bip_enabled');
+        $data['permanent'] = $request->boolean('permanent');
         $data['domain'] = LicenseIssuer::normalizeDomain($data['domain']);
         $request->merge(['domain' => $data['domain']]);
         $request->validate(['domain' => [Rule::unique('sites', 'domain')->ignore($site?->id)]], ['domain.unique' => 'Ta domena jest już w rejestrze witryn.']);
