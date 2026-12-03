@@ -26,7 +26,7 @@
     @if (\App\Hub\Invoicing::fakturowniaConfigured())
         <p class="status status-connected">Fakturownia połączona ({{ config('hub.fakturownia.domain') }}.fakturownia.pl) — faktury powstają tam po opłaceniu zamówienia.</p>
     @elseif (\App\Hub\Invoicing::sellerConfigured())
-        <p>Faktury lokalne (numer FV/n/rok, dokument do druku). Sprzedawca: <strong>{{ config('hub.seller.name') }}</strong>.</p>
+        <p>Faktury lokalne (numer {{ \App\Hub\Invoicing::localPrefix() }}/nr/rok, dokument do druku). Sprzedawca: <strong>{{ config('hub.seller.name') }}</strong>.</p>
     @else
         <div class="alert warn" role="status">Brak danych sprzedawcy — proformy i faktury się nie wystawią. Uzupełnij w <code>.env</code> usługi:
             <code>HUB_SELLER_NAME</code>, <code>HUB_SELLER_ADDRESS</code>, <code>HUB_SELLER_NIP</code> (opcjonalnie <code>HUB_SELLER_PLACE</code>, <code>HUB_SELLER_VAT_NOTE</code>)

@@ -27,6 +27,8 @@ return [
     ],
 
     // Faktura wystawia się sama po opłaceniu zamówienia (lokalnie albo w Fakturowni).
+    // Numer faktury lokalnej: {prefiks}/{n}/{rok}, np. FSP/CMS/1/2026.
+    'invoice_prefix' => env('HUB_INVOICE_PREFIX', 'FSP/CMS'),
     'invoices_auto' => (bool) env('HUB_INVOICES_AUTO', true),
 
     // Fakturownia (opcjonalnie; tam też wysyłka do KSeF): subdomena konta i token API.

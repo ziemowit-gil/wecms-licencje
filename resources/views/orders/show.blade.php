@@ -67,7 +67,7 @@
             <form method="post" action="{{ route('orders.issue-invoice', $order) }}" class="card" style="margin-top:1.5rem">
                 @csrf
                 <h2 style="margin-top:0">Faktura</h2>
-                <p class="muted">{{ \App\Hub\Invoicing::fakturowniaConfigured() ? 'Faktura powstanie w Fakturowni (stamtąd trafi do KSeF, jeśli masz to włączone).' : 'Faktura dostanie kolejny numer FV/n/rok i będzie do pobrania ze strony płatności.' }}</p>
+                <p class="muted">{{ \App\Hub\Invoicing::fakturowniaConfigured() ? 'Faktura powstanie w Fakturowni (stamtąd trafi do KSeF, jeśli masz to włączone).' : 'Faktura dostanie kolejny numer '.\App\Hub\Invoicing::localPrefix().'/nr/rok i będzie do pobrania ze strony płatności.' }}</p>
                 <button type="submit" class="btn">Wystaw fakturę</button>
             </form>
         @endunless

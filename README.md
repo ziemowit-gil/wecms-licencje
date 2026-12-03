@@ -38,7 +38,7 @@ razem z raportem CMS (wersja weCMS, PHP, ostatni kontakt) daje listę „Wymaga 
 w witrynach. `HUB_LATEST_CMS_VERSION` (puste = najwyższa zgłoszona), `HUB_MIN_PHP`, `HUB_SSL_WARN_DAYS`.
 
 **Faktury:** proforma i faktura jako dokument do druku/PDF pod `/platnosc/{token}/dokument/proforma|faktura`.
-Po opłaceniu faktura wystawia się sama (`HUB_INVOICES_AUTO`): lokalnie z numerem `FV/n/rok` (dane sprzedawcy
+Po opłaceniu faktura wystawia się sama (`HUB_INVOICES_AUTO`): lokalnie z numerem `FSP/CMS/nr/rok` (prefiks `HUB_INVOICE_PREFIX`) (dane sprzedawcy
 `HUB_SELLER_NAME`, `HUB_SELLER_ADDRESS`, `HUB_SELLER_NIP`, `HUB_SELLER_PLACE`, `HUB_SELLER_VAT_NOTE`) albo w Fakturowni
 (`FAKTUROWNIA_DOMAIN`, `FAKTUROWNIA_API_TOKEN`; KSeF konfiguruje się w Fakturowni). Adres nabywcy: pole „Adres” klienta.
 

@@ -11,7 +11,7 @@ use RuntimeException;
  * Faktury do płatności. Dwa tryby:
  * - Fakturownia (FAKTUROWNIA_DOMAIN + FAKTUROWNIA_API_TOKEN): faktura powstaje w Fakturowni (tam też KSeF),
  *   zapisujemy jej numer, id i publiczny link;
- * - lokalnie: numer FV/{n}/{rok} i dokument do druku (/platnosc/{token}/dokument/faktura).
+ * - lokalnie: numer {prefiks}/{n}/{rok} (domyślnie FSP/CMS/{n}/{rok}) i dokument do druku (/platnosc/{token}/dokument/faktura).
  * Proforma zawsze lokalnie (dokument do druku z numerem zamówienia).
  */
 final class Invoicing
@@ -58,13 +58,20 @@ final class Invoicing
         return $order;
     }
 
+    /** Prefiks numeru faktury lokalnej (bez numeru i roku), np. FSP/CMS → FSP/CMS/1/2026. */
+    public static function localPrefix(): string
+    {
+        return trim((string) config('hub.invoice_prefix', 'FSP/CMS'), '/ ') ?: 'FSP/CMS';
+    }
+
     public static function nextLocalNumber(): string
     {
         $year = now()->year;
-        $max = Order::where('invoice_number', 'like', "FV/%/{$year}")->pluck('invoice_number')
-            ->map(fn ($n) => (int) explode('/', $n)[1])->max() ?? 0;
+        $prefix = self::localPrefix();
+        $max = Order::where('invoice_number', 'like', "{$prefix}/%/{$year}")->pluck('invoice_number')
+            ->map(fn ($n) => (int) substr($n, strlen($prefix) + 1, -strlen("/{$year}")))->max() ?? 0;
 
-        return 'FV/'.($max + 1).'/'.$year;
+        return "{$prefix}/".($max + 1)."/{$year}";
     }
 
     private static function issueInFakturownia(Order $order): void

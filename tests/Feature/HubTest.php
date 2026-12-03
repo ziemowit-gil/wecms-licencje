@@ -290,12 +290,12 @@ class HubTest extends TestCase
 
         app(OrderService::class)->markPaid($order, 'transfer');
         $order->refresh();
-        $this->assertSame('FV/1/'.now()->year, $order->invoice_number);
-        $this->get(route('pay.document', [$order->pay_token, 'faktura']))->assertOk()->assertSee('FV/1/'.now()->year)->assertSee('Zapłacono');
+        $this->assertSame('FSP/CMS/1/'.now()->year, $order->invoice_number);
+        $this->get(route('pay.document', [$order->pay_token, 'faktura']))->assertOk()->assertSee('FSP/CMS/1/'.now()->year)->assertSee('Zapłacono');
 
         $second = app(OrderService::class)->create($site, [Product::where('code', 'support')->first()]);
         app(OrderService::class)->markPaid($second, 'transfer');
-        $this->assertSame('FV/2/'.now()->year, $second->fresh()->invoice_number);
+        $this->assertSame('FSP/CMS/2/'.now()->year, $second->fresh()->invoice_number);
         $this->assertSame(['ul. Długa 5', '31-000', 'Kraków'], \App\Hub\Invoicing::splitAddress("ul. Długa 5\n31-000 Kraków"));
     }
 
