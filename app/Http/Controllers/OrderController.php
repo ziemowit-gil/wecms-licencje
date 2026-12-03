@@ -2,10 +2,13 @@
 
 namespace App\Http\Controllers;
 
+use App\Hub\Invoicing;
+use App\Hub\Ksef\Ksef;
 use App\Hub\OrderService;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Site;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
@@ -74,7 +77,7 @@ class OrderController extends Controller
         ]);
 
         try {
-            $orders->markPaid($order, $data['payment_method'], $data['invoice_number'] ?? null, \Carbon\Carbon::parse($data['paid_on'])->setTimeFrom(now()));
+            $orders->markPaid($order, $data['payment_method'], $data['invoice_number'] ?? null, Carbon::parse($data['paid_on'])->setTimeFrom(now()));
         } catch (InvalidArgumentException $e) {
             return back()->with('error', $e->getMessage());
         }
@@ -92,12 +95,25 @@ class OrderController extends Controller
     public function issueInvoice(Order $order)
     {
         try {
-            \App\Hub\Invoicing::issue($order);
+            Invoicing::issue($order);
         } catch (\RuntimeException $e) {
             return back()->with('error', $e->getMessage());
         }
 
         return back()->with('status', 'Wystawiono fakturę '.$order->invoice_number.'.');
+    }
+
+    public function sendToKsef(Order $order)
+    {
+        abort_unless(Invoicing::hasInvoice($order) && ! $order->invoice_external_id, 404);
+        try {
+            $order->ksef_status === 'sent' ? Ksef::refresh($order) : Ksef::send($order->forceFill(['ksef_status' => null]));
+        } catch (\RuntimeException $e) {
+            return back()->with('error', 'KSeF: '.$e->getMessage());
+        }
+
+        return back()->with('status', 'KSeF: '.(Ksef::STATUSES[$order->ksef_status] ?? $order->ksef_status)
+            .($order->ksef_number ? ', numer '.$order->ksef_number : '').'.');
     }
 
     public function cancel(Order $order, OrderService $orders)

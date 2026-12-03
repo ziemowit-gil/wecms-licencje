@@ -12,6 +12,7 @@ use RuntimeException;
  * - Fakturownia (FAKTUROWNIA_DOMAIN + FAKTUROWNIA_API_TOKEN): faktura powstaje w Fakturowni (tam też KSeF),
  *   zapisujemy jej numer, id i publiczny link;
  * - lokalnie: numer {prefiks}/{n}/{rok} (domyślnie FSP/CMS/{n}/{rok}) i dokument do druku (/platnosc/{token}/dokument/faktura).
+ * Faktury lokalne trafiają do KSeF (App\Hub\Ksef\Ksef), gdy KSeF jest skonfigurowany.
  * Proforma zawsze lokalnie (dokument do druku z numerem zamówienia).
  */
 final class Invoicing
@@ -54,6 +55,16 @@ final class Invoicing
         }
 
         Activity::log("Faktura {$order->invoice_number} do zamówienia {$order->number}.", order: $order);
+
+        // KSeF: faktura lokalna idzie do KSeF od razu; błąd połączenia → ponowi `hub:ksef`.
+        if (! $order->invoice_external_id && Ksef\Ksef::configured()) {
+            $order->forceFill(['ksef_status' => 'queued'])->save();
+            try {
+                Ksef\Ksef::send($order);
+            } catch (\Throwable $e) {
+                Activity::log("KSeF: faktura {$order->invoice_number} nie została wysłana — ".$e->getMessage(), order: $order);
+            }
+        }
 
         return $order;
     }
@@ -133,6 +144,12 @@ final class Invoicing
         }
 
         return [implode(', ', $lines) ?: null, null, null];
+    }
+
+    /** Stawka do pokazania: 0 = zwolnienie („zw”). */
+    public static function rateLabel(int $rate): string
+    {
+        return $rate === 0 ? 'zw' : $rate.'%';
     }
 
     /** Podsumowanie VAT według stawek: [stawka => [netto, vat, brutto]] (grosze). */

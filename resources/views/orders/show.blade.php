@@ -26,6 +26,26 @@
         </dl>
     </div>
 
+    @if (\App\Hub\Invoicing::hasInvoice($order) && ! $order->invoice_external_id && ($order->ksef_status || \App\Hub\Ksef\Ksef::configured()))
+        <section class="card" aria-labelledby="ksef-h" style="margin-top:1.5rem">
+            <h2 id="ksef-h" style="margin-top:0">KSeF</h2>
+            <dl class="details">
+                <dt>Stan</dt><dd><span class="status status-{{ ['accepted' => 'paid', 'rejected' => 'overdue', 'sent' => 'pending', 'queued' => 'pending'][$order->ksef_status] ?? 'cancelled' }}">{{ \App\Hub\Ksef\Ksef::STATUSES[$order->ksef_status] ?? 'nie wysłana' }}</span>
+                    @if ($order->ksef_env && $order->ksef_env !== 'prod') <span class="muted">(środowisko {{ \App\Hub\Ksef\Ksef::ENVS[$order->ksef_env]['label'] }})</span>@endif</dd>
+                @if ($order->ksef_number)<dt>Numer KSeF</dt><dd><code>{{ $order->ksef_number }}</code></dd>@endif
+                @if ($order->ksef_sent_at)<dt>Wysłano</dt><dd>{{ $order->ksef_sent_at->format('d.m.Y H:i') }}</dd>@endif
+                @if ($url = \App\Hub\Ksef\Ksef::verificationUrl($order))<dt>Weryfikacja</dt><dd><a href="{{ $url }}" target="_blank" rel="noopener">sprawdź w KSeF<span class="sr-only"> (nowa karta)</span></a></dd>@endif
+                @if ($order->ksef_error)<dt>Błąd</dt><dd class="error-text">{{ $order->ksef_error }}</dd>@endif
+            </dl>
+            @if ($order->ksef_status !== 'accepted' && \App\Hub\Ksef\Ksef::configured())
+                <form method="post" action="{{ route('orders.ksef', $order) }}">
+                    @csrf
+                    <button type="submit" class="btn secondary">{{ $order->ksef_status === 'sent' ? 'Sprawdź numer KSeF' : 'Wyślij do KSeF' }}</button>
+                </form>
+            @endif
+        </section>
+    @endif
+
     <h2>Pozycje</h2>
     <div class="table-wrap">
         <table>
@@ -35,7 +55,7 @@
                     <tr>
                         <td>{{ $item->description }}</td>
                         <td class="num-cell">{{ \App\Hub\Money::format($item->netTotal()) }}</td>
-                        <td class="num-cell">{{ $item->vat_rate }}%</td>
+                        <td class="num-cell">{{ \App\Hub\Invoicing::rateLabel($item->vat_rate) }}</td>
                         <td class="num-cell">{{ \App\Hub\Money::format($item->grossTotal()) }}</td>
                     </tr>
                 @endforeach

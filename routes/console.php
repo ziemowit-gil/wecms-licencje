@@ -10,3 +10,6 @@ Schedule::command('hub:check-sites')->hourlyAt(20);
 
 // Helpdesk FreeScout: numery klientów i otwarte zgłoszenia.
 Schedule::command('hub:helpdesk-sync')->everyFifteenMinutes();
+
+// KSeF: wysyłka faktur czekających (błąd połączenia) i odbiór numerów KSeF.
+Schedule::command('hub:ksef')->everyFiveMinutes()->withoutOverlapping();

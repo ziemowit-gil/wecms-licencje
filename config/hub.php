@@ -31,6 +31,17 @@ return [
     'invoice_prefix' => env('HUB_INVOICE_PREFIX', 'FSP/CMS'),
     'invoices_auto' => (bool) env('HUB_INVOICES_AUTO', true),
 
+    // KSeF (Krajowy System e-Faktur, API 2.0): faktury lokalne trafiają do KSeF same.
+    // Token KSeF wygeneruj w Aplikacji Podatnika KSeF (uprawnienie „wystawianie faktur”, InvoiceWrite)
+    // dla NIP sprzedawcy (HUB_SELLER_NIP). Środowisko: test | demo | prod.
+    // Przy połączonej Fakturowni KSeF obsługuje Fakturownia, a ta wysyłka jest wyłączona.
+    'ksef' => [
+        'enabled' => (bool) env('KSEF_ENABLED', false),
+        'env' => env('KSEF_ENV', 'test'),
+        'token' => env('KSEF_TOKEN', ''),
+        'timeout' => (int) env('KSEF_TIMEOUT', 30),
+    ],
+
     // Fakturownia (opcjonalnie; tam też wysyłka do KSeF): subdomena konta i token API.
     'fakturownia' => [
         'domain' => env('FAKTUROWNIA_DOMAIN', ''),

@@ -3,13 +3,14 @@
 use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\FreeTokenController;
 use App\Http\Controllers\LicenseController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentPageController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SubscriptionController;
-use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 // Publiczna strona płatności (link z CMS / e-maila) — token zamówienia zamiast logowania.
@@ -19,8 +20,8 @@ Route::get('platnosc/{token}/dokument/{kind}', [PaymentPageController::class, 'd
 Route::get('platnosc/{token}/powrot', [PaymentPageController::class, 'returned'])->where('token', '[A-Za-z0-9]{40}')->name('pay.return');
 
 // Publiczny token dla bezpłatnej wersji weCMS (HUB_PUBLIC_TOKENS=false wyłącza stronę).
-Route::get('darmowy-token', [\App\Http\Controllers\FreeTokenController::class, 'show'])->name('free-token.show');
-Route::post('darmowy-token', [\App\Http\Controllers\FreeTokenController::class, 'store'])->middleware('throttle:5,10')->name('free-token.store');
+Route::get('darmowy-token', [FreeTokenController::class, 'show'])->name('free-token.show');
+Route::post('darmowy-token', [FreeTokenController::class, 'store'])->middleware('throttle:5,10')->name('free-token.store');
 
 Route::middleware('guest')->group(function () {
     Route::get('logowanie', [AuthController::class, 'show'])->name('login');
@@ -63,6 +64,7 @@ Route::middleware('auth')->group(function () {
     Route::get('platnosci/{order}', [OrderController::class, 'show'])->name('orders.show');
     Route::post('platnosci/{order}/oplacone', [OrderController::class, 'pay'])->name('orders.pay');
     Route::post('platnosci/{order}/wystaw-fakture', [OrderController::class, 'issueInvoice'])->name('orders.issue-invoice');
+    Route::post('platnosci/{order}/ksef', [OrderController::class, 'sendToKsef'])->name('orders.ksef')->middleware('throttle:10,1');
     Route::post('platnosci/{order}/faktura', [OrderController::class, 'invoice'])->name('orders.invoice');
     Route::post('platnosci/{order}/anuluj', [OrderController::class, 'cancel'])->name('orders.cancel');
 

@@ -42,6 +42,15 @@ Po opłaceniu faktura wystawia się sama (`HUB_INVOICES_AUTO`): lokalnie z numer
 `HUB_SELLER_NAME`, `HUB_SELLER_ADDRESS`, `HUB_SELLER_NIP`, `HUB_SELLER_PLACE`, `HUB_SELLER_VAT_NOTE`) albo w Fakturowni
 (`FAKTUROWNIA_DOMAIN`, `FAKTUROWNIA_API_TOKEN`; KSeF konfiguruje się w Fakturowni). Adres nabywcy: pole „Adres” klienta.
 
+**KSeF (API 2.0):** faktury lokalne trafiają do KSeF od razu po wystawieniu (FA(3), sesja interaktywna, uwierzytelnienie
+tokenem KSeF). Ustaw `KSEF_ENABLED=true`, `KSEF_ENV` (`test`, `demo`, `prod`), `KSEF_TOKEN` (token z Aplikacji Podatnika
+KSeF z uprawnieniem do wystawiania faktur, dla `HUB_SELLER_NIP`). Stan, numer KSeF i błąd są na stronie płatności
+(przycisk „Wyślij do KSeF”); `hub:ksef` co 5 minut ponawia wysyłkę po błędzie połączenia i odbiera numery KSeF.
+Faktura (wizualizacja) ma kod QR KSeF (KOD I) z numerem KSeF. Stawka 0 w pozycjach = zwolnienie „zw”
+(podstawa z `HUB_SELLER_VAT_NOTE`). Do sprawdzenia integracji na środowisku testowym: `php artisan hub:ksef-test-token`
+(certyfikat samopodpisany + XAdES, losowy NIP, token zapisany do pliku). Testy sprawdzają XML schematem MF
+(`resources/ksef/`).
+
 **Helpdesk:** `hub:helpdesk-sync` (co 15 min) czyta z FreeScout/FeerCrm `GET /klienci-api/hub/klienci`
 (`HUB_HELPDESK_URL`, `HUB_HELPDESK_TOKEN` = `FEERCRM_HUB_TOKEN` w FreeScout). Klient łączy się po numerze (K-01),
 NIP, e-mailu albo domenie witryny; na karcie klienta otwarte zgłoszenia, na pulpicie ich liczba.

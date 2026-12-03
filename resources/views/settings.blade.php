@@ -33,6 +33,20 @@
             albo połącz Fakturownię: <code>FAKTUROWNIA_DOMAIN</code>, <code>FAKTUROWNIA_API_TOKEN</code>.</div>
     @endif
 
+    <h2>KSeF</h2>
+    @php($ksefEnv = \App\Hub\Ksef\Ksef::ENVS[\App\Hub\Ksef\Ksef::env()]['label'])
+    @if (\App\Hub\Invoicing::fakturowniaConfigured())
+        <p>Faktury do KSeF wysyła Fakturownia (włącz KSeF w jej ustawieniach).</p>
+    @elseif (\App\Hub\Ksef\Ksef::configured())
+        <p class="status status-connected">Włączony — środowisko {{ $ksefEnv }}. Faktury lokalne trafiają do KSeF po wystawieniu, numery KSeF odbiera <code>hub:ksef</code> co 5 minut.</p>
+    @else
+        <div class="alert {{ config('hub.ksef.enabled') ? 'warn' : '' }}" role="status">
+            {{ config('hub.ksef.enabled') ? 'KSeF włączony, ale brakuje danych.' : 'Wyłączony.' }}
+            Ustaw w <code>.env</code> usługi: <code>KSEF_ENABLED=true</code>, <code>KSEF_ENV</code> (test, demo, prod; teraz: {{ $ksefEnv }}),
+            <code>KSEF_TOKEN</code> (token z Aplikacji Podatnika KSeF z uprawnieniem do wystawiania faktur) i <code>HUB_SELLER_NIP</code>.
+        </div>
+    @endif
+
     <h2>Helpdesk</h2>
     <p>{{ \App\Hub\Helpdesk::configured() ? 'Połączony z '.config('hub.helpdesk.url').' — numery klientów i otwarte zgłoszenia odświeżają się co 15 minut.' : 'Niepołączony (HUB_HELPDESK_URL, HUB_HELPDESK_TOKEN).' }}</p>
 
