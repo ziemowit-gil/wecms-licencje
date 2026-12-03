@@ -48,6 +48,27 @@ class Product extends Model
         return Money::format($this->price_net).' netto'.($this->period === 'once' ? '' : ' / '.$this->periodLabel());
     }
 
+    /** Cena brutto w groszach (netto + VAT), null = do ustalenia. */
+    public function priceGross(): ?int
+    {
+        return $this->price_net === null ? null : (int) round($this->price_net * (100 + (int) $this->vat_rate) / 100);
+    }
+
+    /** Netto z ceny brutto przy stawce VAT (zaokrąglone do grosza). */
+    public static function netFromGross(int $gross, int $vatRate): int
+    {
+        return (int) round($gross * 100 / (100 + $vatRate));
+    }
+
+    public function grossLabel(): string
+    {
+        if ($this->price_net === null) {
+            return 'cena do ustalenia';
+        }
+
+        return Money::format($this->priceGross()).' brutto'.($this->period === 'once' ? '' : ' / '.$this->periodLabel());
+    }
+
     /** Czy to usługa odnawialna (ma termin ważności). */
     public function isRecurring(): bool
     {

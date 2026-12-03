@@ -51,13 +51,18 @@ class ProductController extends Controller
             'plan' => ['nullable', 'string', 'max:20'],
             'description' => ['nullable', 'string', 'max:2000'],
             'price' => ['nullable', 'regex:/^\d[\d\s]*([.,]\d{1,2})?$/'],
+            'price_kind' => ['nullable', Rule::in(['net', 'gross'])],
             'vat_rate' => ['required', 'integer', 'min:0', 'max:99'],
             'period' => ['required', Rule::in(array_keys(Product::PERIODS))],
             'sort' => ['nullable', 'integer', 'min:0', 'max:9999'],
         ], ['price.regex' => 'Podaj kwotę, np. 1200 albo 1200,50.']);
 
-        $data['price_net'] = Money::parse($data['price'] ?? null);
-        unset($data['price']);
+        // Cenę można wpisać netto albo brutto; w bazie zawsze netto (brutto liczy się ze stawki VAT).
+        $price = Money::parse($data['price'] ?? null);
+        $data['price_net'] = $price !== null && ($data['price_kind'] ?? 'net') === 'gross'
+            ? Product::netFromGross($price, (int) $data['vat_rate'])
+            : $price;
+        unset($data['price'], $data['price_kind']);
         $data['sort'] = (int) ($data['sort'] ?? 0);
         $data['active'] = $request->boolean('active');
         $data['orderable'] = $request->boolean('orderable');

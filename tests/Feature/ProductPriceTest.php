@@ -1,0 +1,38 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Product;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Tests\TestCase;
+
+class ProductPriceTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_price_can_be_entered_net_or_gross_and_both_are_shown(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $product = Product::where('code', 'hosting-s89')->firstOrFail();
+        $base = ['name' => $product->name, 'code' => $product->code, 'type' => $product->type, 'period' => 'year', 'vat_rate' => 23, 'active' => 1];
+
+        $this->put(route('products.update', $product), $base + ['price' => '200,00', 'price_kind' => 'net'])->assertRedirect();
+        $this->assertSame([20000, 24600], [$product->fresh()->price_net, $product->fresh()->priceGross()]);
+
+        $this->put(route('products.update', $product), $base + ['price' => '246,00', 'price_kind' => 'gross'])->assertRedirect();
+        $this->assertSame(20000, $product->fresh()->price_net);
+
+        $this->put(route('products.update', $product), $base + ['price' => '100', 'price_kind' => 'gross'])->assertRedirect();
+        $this->assertSame(8130, $product->fresh()->price_net);
+
+        $this->put(route('products.update', $product), $base + ['price' => '100', 'price_kind' => 'gross', 'vat_rate' => 0])->assertRedirect();
+        $this->assertSame(10000, $product->fresh()->priceGross());
+
+        $this->put(route('products.update', $product), $base + ['price' => '200', 'price_kind' => 'brutto'])->assertSessionHasErrors('price_kind');
+
+        $this->put(route('products.update', $product), $base + ['price' => '200,00']);
+        $this->get(route('products.index'))->assertOk()->assertSee('Brutto')->assertSee("246,00\u{00A0}zł", false)->assertSee("200,00\u{00A0}zł", false);
+        $this->get(route('products.edit', $product))->assertOk()->assertSee('Cenę wpisuję jako')->assertSee("brutto 246,00\u{00A0}zł", false);
+    }
+}
