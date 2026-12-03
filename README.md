@@ -42,6 +42,16 @@ Po opłaceniu faktura wystawia się sama (`HUB_INVOICES_AUTO`): lokalnie z numer
 `HUB_SELLER_NAME`, `HUB_SELLER_ADDRESS`, `HUB_SELLER_NIP`, `HUB_SELLER_PLACE`, `HUB_SELLER_VAT_NOTE`) albo w Fakturowni
 (`FAKTUROWNIA_DOMAIN`, `FAKTUROWNIA_API_TOKEN`; KSeF konfiguruje się w Fakturowni). Adres nabywcy: pole „Adres” klienta.
 
+**Zestawienie witryny:** przycisk „Zestawienie” na stronie witryny (`/witryny/{id}/zestawienie`) — ustawienia instalacji
+(wersja, szablon, PHP, BIP), moduły włączone w CMS (z raportu `module_names`), usługi i licencje, z cenami i sumą roczną
+albo bez (`?ceny=0`), z danymi wejścia do wersji demo albo bez (`?dostep=0`); do druku/PDF.
+
+**Wersja demo:** zamiast HTTP Basic moduł `wecms_hub` w CMS pokazuje stronę „To jest wersja demo” z loginem i hasłem.
+Dane ustawia się na stronie witryny (karta „Wersja demo”): hasło zaszyfrowane w bazie (do pokazania), do CMS idzie skrót
+bcrypt w odpowiedzi synchronizacji (`demo`). Po zapisie usługa wysyła do CMS podpisany, jednorazowy sygnał
+`/wecms-hub/sync-now` (HMAC jak przy logowaniu), więc zmiana działa od razu. Bez danych z usługi CMS bierze
+`WECMS_DEMO_LOGIN` / `WECMS_DEMO_PASSWORD` z `.env`.
+
 **KSeF (API 2.0):** faktury lokalne trafiają do KSeF od razu po wystawieniu (FA(3), sesja interaktywna, uwierzytelnienie
 tokenem KSeF). Ustaw `KSEF_ENABLED=true`, `KSEF_ENV` (`test`, `demo`, `prod`), `KSEF_TOKEN` (token z Aplikacji Podatnika
 KSeF z uprawnieniem do wystawiania faktur, dla `HUB_SELLER_NIP`). Stan, numer KSeF i błąd są na stronie płatności
