@@ -73,6 +73,35 @@ class Site extends Model
         $this->save();
     }
 
+    /** Proponowany login demo z domeny (wecms-pietrus.feer.org.pl → pietrus), awaryjnie z nazwy klienta. */
+    public function suggestDemoLogin(): string
+    {
+        $label = strtolower(explode('.', preg_replace('/^www\./i', '', (string) $this->domain))[0] ?? '');
+        $label = preg_replace(['/^wecms-/', '/-(dev|demo|test)$/'], '', $label);
+        $login = \Illuminate\Support\Str::slug($label);
+        if ($login === '') {
+            $login = \Illuminate\Support\Str::slug((string) $this->customer?->name);
+        }
+
+        return $login !== '' ? \Illuminate\Support\Str::limit($login, 30, '') : 'demo';
+    }
+
+    /** Hasło łatwe do przepisania z maila: trzy grupy po 4 znaki, bez mylących znaków (0/o, 1/l/i). */
+    public static function generateDemoPassword(): string
+    {
+        $alphabet = 'abcdefghjkmnpqrstuvwxyz23456789';
+        $groups = [];
+        for ($g = 0; $g < 3; $g++) {
+            $chunk = '';
+            for ($i = 0; $i < 4; $i++) {
+                $chunk .= $alphabet[random_int(0, strlen($alphabet) - 1)];
+            }
+            $groups[] = $chunk;
+        }
+
+        return implode('-', $groups);
+    }
+
     /** Wersja demo w CMS: null = usługa nic nie ustawia (CMS bierze dane z .env). */
     public function demoForCms(): ?array
     {

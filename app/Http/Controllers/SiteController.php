@@ -125,6 +125,19 @@ class SiteController extends Controller
         return redirect()->route('sites.show', $site)->with('status', 'Zapisano dane wersji demo. '.self::pingCms($site));
     }
 
+    /** Generuje dane wersji demo: login z domeny (obecny zostaje), nowe hasło; włącza logowanie i powiadamia CMS. */
+    public function generateDemo(Request $request, Site $site)
+    {
+        $site->loadMissing('customer');
+        $site->setDemoAccess(true, $site->demo_login ?: $site->suggestDemoLogin(), Site::generateDemoPassword());
+        Activity::log("Wersja demo {$site->domain}: wygenerowano nowe hasło, login {$site->demo_login}.", site: $site);
+        $status = 'Wygenerowano dane wersji demo. '.self::pingCms($site);
+
+        $template = $request->integer('mail') ? \App\Models\MailTemplate::find($request->integer('mail')) : null;
+
+        return ($template ? redirect()->route('sites.mail', [$site, $template]) : redirect()->route('sites.show', $site))->with('status', $status);
+    }
+
     /** Zestawienie ustawień witryny, modułów i usług (z cenami albo bez, z danymi wersji demo albo bez). */
     public function summary(Request $request, Site $site)
     {

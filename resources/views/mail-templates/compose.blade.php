@@ -14,6 +14,15 @@
             W treści zostały nawiasy, uzupełnij je przed wysłaniem.
         </div>
     @endif
+    @if (array_intersect(['login', 'haslo'], $mail['missing']) || str_contains($template->body.$template->subject, '{haslo}'))
+        <form method="post" action="{{ route('sites.demo-generate', $site) }}" class="card" style="margin-bottom:1rem"
+              @if ($site->demo_password_hash) data-confirm="Wygenerować nowe hasło do wersji demo? Obecne przestanie działać, a CMS dostanie zmianę od razu." @endif>
+            @csrf
+            <input type="hidden" name="mail" value="{{ $template->id }}">
+            <p style="margin-top:0">{{ $site->demo_password_hash ? 'Możesz wygenerować nowe dane wersji demo; mail uzupełni się sam.' : 'Witryna nie ma jeszcze danych wersji demo. Wygeneruj je; mail uzupełni się sam.' }}</p>
+            <button type="submit" class="btn {{ $site->demo_password_hash ? 'secondary' : '' }}">Wygeneruj dane wersji demo</button>
+        </form>
+    @endif
 
     <div class="card">
         <dl class="details">

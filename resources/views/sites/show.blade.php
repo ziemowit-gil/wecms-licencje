@@ -110,6 +110,12 @@
             </div>
             <button type="submit" class="btn">Zapisz dane wersji demo</button>
         </form>
+        <form method="post" action="{{ route('sites.demo-generate', $site) }}" style="margin-top:.75rem"
+              @if ($site->demo_password_hash) data-confirm="Wygenerować nowe hasło? Obecne przestanie działać, a CMS dostanie zmianę od razu." @endif>
+            @csrf
+            <button type="submit" class="btn secondary">Wygeneruj dane automatycznie</button>
+            <span class="muted">Login z domeny ({{ $site->demo_login ?: $site->suggestDemoLogin() }}), nowe hasło w postaci abcd-efgh-jkmn.</span>
+        </form>
     </section>
 
     <section class="card" aria-labelledby="mails-h" style="margin-top:1rem">

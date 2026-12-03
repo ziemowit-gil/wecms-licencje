@@ -54,6 +54,7 @@ Route::middleware('auth')->group(function () {
     Route::post('witryny/{site}/sprawdz', [SiteController::class, 'check'])->middleware('throttle:20,1')->name('sites.check');
     Route::post('witryny/{site}/zaloguj', [SiteController::class, 'adminLogin'])->middleware('throttle:20,1')->name('sites.admin-login');
     Route::post('witryny/{site}/demo', [SiteController::class, 'demo'])->middleware('throttle:20,1')->name('sites.demo');
+    Route::post('witryny/{site}/demo/generuj', [SiteController::class, 'generateDemo'])->middleware('throttle:20,1')->name('sites.demo-generate');
     Route::get('witryny/{site}/zestawienie', [SiteController::class, 'summary'])->name('sites.summary');
     Route::get('witryny/{site}/mail/{mailTemplate}', [MailTemplateController::class, 'compose'])->name('sites.mail');
     Route::resource('szablony-maili', MailTemplateController::class)

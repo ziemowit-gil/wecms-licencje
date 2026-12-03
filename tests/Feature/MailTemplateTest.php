@@ -57,6 +57,32 @@ class MailTemplateTest extends TestCase
             ->assertSee('tajne-haslo-1')->assertSee('mailto:biuro@example.org', false)->assertSee('Kopiuj treść');
     }
 
+    public function test_demo_data_is_generated_and_fills_the_mail(): void
+    {
+        $customer = Customer::create(['name' => 'Fundacja Piętrus', 'email' => 'biuro@example.org']);
+        $site = Site::create(['customer_id' => $customer->id, 'name' => 'Piętrus', 'domain' => 'wecms-pietrus.feer.org.pl', 'hosting' => 'own']);
+        $this->assertSame('pietrus', $site->suggestDemoLogin());
+        $this->assertMatchesRegularExpression('/^[a-z2-9]{4}-[a-z2-9]{4}-[a-z2-9]{4}$/', Site::generateDemoPassword());
+
+        $this->actingAs(User::factory()->create());
+        $demo = MailTemplate::where('code', 'demo')->first();
+        $this->get(route('sites.mail', [$site, $demo]))->assertOk()->assertSee('Wygeneruj dane wersji demo');
+
+        $this->post(route('sites.demo-generate', $site), ['mail' => $demo->id])->assertRedirect(route('sites.mail', [$site, $demo]));
+        $site->refresh();
+        $this->assertTrue($site->demo_enabled);
+        $this->assertSame('pietrus', $site->demo_login);
+        $this->assertTrue(password_verify($site->demo_password, $site->demo_password_hash));
+        $this->assertSame([], MailTemplates::render($demo, $site)['missing']);
+
+        // Ponowne generowanie: login zostaje, hasło nowe.
+        $old = $site->demo_password;
+        $site->forceFill(['demo_login' => 'wlasny'])->save();
+        $this->post(route('sites.demo-generate', $site))->assertRedirect(route('sites.show', $site));
+        $this->assertSame('wlasny', $site->fresh()->demo_login);
+        $this->assertNotSame($old, $site->fresh()->demo_password);
+    }
+
     public function test_templates_can_be_managed(): void
     {
         $this->actingAs(User::factory()->create());
