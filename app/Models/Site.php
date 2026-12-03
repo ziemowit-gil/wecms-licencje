@@ -15,13 +15,13 @@ class Site extends Model
         'client' => 'U klienta',
     ];
 
-    protected $fillable = ['customer_id', 'name', 'domain', 'hosting', 'server', 'path', 'branch', 'notes'];
+    protected $fillable = ['customer_id', 'name', 'domain', 'hosting', 'server', 'path', 'branch', 'notes', 'bip_enabled'];
 
     protected $hidden = ['api_token_hash'];
 
     protected function casts(): array
     {
-        return ['last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
+        return ['bip_enabled' => 'boolean', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo

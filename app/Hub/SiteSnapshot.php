@@ -75,6 +75,8 @@ final class SiteSnapshot
                 'public_key' => app(LicenseSigner::class)->publicKeyPem(),
             ] : null,
             'module_keys' => $moduleKeys,
+            // Funkcje włączane w panelu przy witrynie (nie z cennika): BIP podmiotu.
+            'features' => ['bip' => (bool) $site->bip_enabled],
             'contact_email' => config('hub.contact_email') ?: null,
             'synced_at' => now()->toIso8601String(),
         ];

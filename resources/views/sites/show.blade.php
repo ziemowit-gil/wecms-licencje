@@ -32,6 +32,7 @@
                 <dt>Domena</dt><dd><a href="https://{{ $site->domain }}" rel="noopener">{{ $site->domain }}</a></dd>
                 <dt>Hosting</dt><dd>{{ $site->hostingLabel() }}@if ($site->server) — {{ $site->server }}@endif</dd>
                 @if ($site->path)<dt>Katalog</dt><dd><code>{{ $site->path }}</code></dd>@endif
+                <dt>BIP podmiotu</dt><dd>{{ $site->bip_enabled ? 'uruchomiony' : 'nieaktywny' }}</dd>
                 @if ($site->branch)<dt>Gałąź</dt><dd>{{ $site->branch }}</dd>@endif
                 @if ($site->notes)<dt>Notatki</dt><dd>{!! nl2br(e($site->notes)) !!}</dd>@endif
             </dl>

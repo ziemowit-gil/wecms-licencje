@@ -22,6 +22,10 @@
         @include('partials.field', ['name' => 'path', 'label' => 'Katalog aplikacji', 'value' => $site->path,
             'hint' => 'Np. ~/domains/knc.org.pl/app — przydaje się przy wdrożeniach.'])
         @include('partials.field', ['name' => 'branch', 'label' => 'Gałąź weCMS', 'value' => $site->branch, 'hint' => 'Np. kreatywni, pietrus, main.'])
+        <ul class="checks">
+            <li><input type="checkbox" id="bip_enabled" name="bip_enabled" value="1" aria-describedby="bip_enabled-hint" @checked(old('bip_enabled', $site->bip_enabled))><label for="bip_enabled">Uruchom BIP podmiotu</label></li>
+        </ul>
+        <p id="bip_enabled-hint" class="muted">Bez zaznaczenia moduł BIP w połączonym weCMS pokazuje komunikat „Moduł BIP nieaktywny”. Zmiana dociera do CMS przy najbliższej synchronizacji.</p>
         @include('partials.field', ['name' => 'notes', 'label' => 'Notatki', 'type' => 'textarea', 'value' => $site->notes])
 
         <div class="actions">

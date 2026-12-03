@@ -71,6 +71,24 @@ class HubTest extends TestCase
         $this->assertNotNull($site->fresh()->api_token_hash);
     }
 
+    public function test_bip_enabled_checkbox_reaches_cms_snapshot(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $customer = Customer::create(['name' => 'K']);
+        $this->post(route('sites.store'), ['customer_id' => $customer->id, 'name' => 'P', 'domain' => 'pietrus.org.pl', 'hosting' => 'own'])->assertRedirect();
+        $site = Site::firstOrFail();
+        $this->assertFalse($site->bip_enabled);
+        $this->get(route('sites.edit', $site))->assertOk()->assertSee('Uruchom BIP podmiotu');
+
+        $this->post(route('sites.token', $site));
+        $token = session('new_token');
+        $this->withToken($token)->postJson(route('api.sites.sync'))->assertJsonPath('features.bip', false);
+
+        $this->put(route('sites.update', $site), ['customer_id' => $customer->id, 'name' => 'P', 'domain' => 'pietrus.org.pl', 'hosting' => 'own', 'bip_enabled' => '1'])->assertRedirect();
+        $this->assertTrue($site->fresh()->bip_enabled);
+        $this->withToken($token)->postJson(route('api.sites.sync'))->assertJsonPath('features.bip', true);
+    }
+
     public function test_cms_sync_order_and_payment_flow(): void
     {
         $site = $this->site();
