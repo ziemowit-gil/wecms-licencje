@@ -12,7 +12,7 @@ DOMAIN="${1:-cmslicense.feer.org.pl}"
 APP="$(cd "$(dirname "$0")/.." && pwd)"
 DOMAIN_DIR="$HOME/domains/$DOMAIN"
 PHP=/usr/local/bin/php84
-COMPOSER=/usr/local/bin/composer2
+COMPOSER=/usr/local/bin/composer.phar
 
 [ -d "$DOMAIN_DIR" ] || { echo "Brak $DOMAIN_DIR — najpierw: devil www add $DOMAIN php"; exit 1; }
 
