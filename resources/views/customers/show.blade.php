@@ -64,6 +64,29 @@
         </ul>
     @endif
 
+    <h2>Korespondencja z panelu</h2>
+    @if ($mails->isEmpty())
+        <p class="muted">Z panelu nie wysłano jeszcze maili do tego klienta.</p>
+    @else
+        <div class="table-wrap">
+            <table>
+                <caption class="sr-only">Maile wysłane do klienta z panelu</caption>
+                <thead><tr><th scope="col">Kiedy</th><th scope="col">Temat</th><th scope="col">Witryna</th><th scope="col">Kto</th><th scope="col">Stan</th></tr></thead>
+                <tbody>
+                    @foreach ($mails as $m)
+                        <tr>
+                            <td><time datetime="{{ ($m->sent_at ?? $m->created_at)->toIso8601String() }}">{{ ($m->sent_at ?? $m->created_at)->format('d.m.Y H:i') }}</time></td>
+                            <td>{{ $m->subject ?? $m->campaign->template_name }} <a href="{{ route('campaigns.show', $m->mail_campaign_id) }}" class="muted">(wysyłka #{{ $m->mail_campaign_id }})</a></td>
+                            <td>{{ $m->site?->domain ?? '—' }}</td>
+                            <td>{{ $m->campaign->user?->name ?? '—' }}</td>
+                            <td><span class="status status-{{ $m->statusClass() }}">{{ $m->statusLabel() }}</span>@if ($m->reason)<br><span class="muted">{{ $m->reason }}</span>@endif</td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
     <h2>Płatności</h2>
     @include('orders.table', ['orders' => $customer->orders, 'showSite' => true])
 

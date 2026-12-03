@@ -64,6 +64,9 @@ return [
     // Kontakt w sprawie płatności i licencji (pokazywany w CMS i na stronie płatności).
     'contact_email' => env('HUB_CONTACT_EMAIL', ''),
 
+    // Masowa korespondencja z listy klientów: ile maili w jednej partii (pierwsza od razu, kolejne co minutę z harmonogramu).
+    'campaign_batch' => (int) env('HUB_CAMPAIGN_BATCH', 20),
+
     // Powiadomienia e-mail do klientów (nowe zamówienie odnowienia, opłacenie). Wymaga skonfigurowanej poczty.
     'notify_customers' => (bool) env('HUB_NOTIFY_CUSTOMERS', false),
 

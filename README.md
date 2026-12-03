@@ -73,6 +73,22 @@ Przycisk „Zaloguj się przez FEER SSO” na stronie logowania (OIDC + PKCE, `A
 
 Menu Szablony maili: szablony z polami w nawiasach klamrowych (`{adres}`, `{login}`, `{haslo}`, `{platnosc_link}`, `{podpis}` i inne, lista w formularzu). Na stronie witryny karta „Maile do klienta” daje gotowy mail z danymi tej witryny: do skopiowania albo otwarcia w programie pocztowym (mailto na adres klienta). Pola bez danych zostają w nawiasach, a panel je wypisuje. Startowe szablony (migracja `create_mail_templates_table`): wersja demo uruchomiona, strona uruchomiona, prośba o płatność.
 
+## Klienci: filtry i masowa korespondencja (mikro-CRM)
+
+Lista klientów ma filtry (`App\Hub\CustomerFilter`): szukaj (nazwa, e-mail, NIP, osoba), hosting, serwer, edycja CMS (z ostatniego raportu witryny: darmowa / płatna / nieznana), aktywna usługa z cennika, usługa wygasająca w ciągu N dni, płatności (do zapłaty / po terminie), wersja demo (włączona / wyłączona / brak), z adresem e-mail lub bez. Filtry witryn wybierają klientów z co najmniej jedną pasującą witryną; mail dostają tylko pasujące witryny.
+
+Wysyłka: zaznacz klientów albo weź wszystkich z filtra, wybierz szablon i co robić przy kilku witrynach (osobny mail na każdą albo jeden na klienta). Panel pokazuje podgląd maila pierwszego odbiorcy, liczbę maili i listę pominiętych z powodem (brak e-maila, brak witryny, brak danych dla pól `{…}`). Wysyłka wymaga zaznaczenia potwierdzenia; gdy liczba odbiorców zmieniła się od podglądu, panel wraca do podglądu. Pierwsza partia (`HUB_CAMPAIGN_BATCH`, domyślnie 20) wychodzi od razu, kolejne co minutę z harmonogramu (`hub:campaigns`); na stronie wysyłki jest też „Wyślij następną partię teraz”.
+
+Historia: menu Korespondencja (wysyłka: szablon, filtr, kto, wynik, odbiorcy ze stanem), na stronie klienta „Korespondencja z panelu”, a w dzienniku (`Activity`) wpis przy kliencie dla każdego wysłanego maila. Treści maili są w bazie zaszyfrowane (mogą zawierać hasła demo).
+
+Stopka: maile wysyłane automatycznie (odnowienia) mają stopkę `App\Hub\SystemMail::FOOTER`. Masowe maile z panelu wysyła i podpisuje człowiek (`{podpis}`), więc domyślnie są bez tej stopki, a odpowiedź klienta trafia na adres zalogowanego użytkownika (Reply-To). Stopkę można dodać polem w podglądzie.
+
+Poczta: bez skonfigurowanej poczty (`MAIL_MAILER=log`) podgląd ostrzega, że maile trafią tylko do dziennika. Do prawdziwej wysyłki ustaw w `.env` `MAIL_MAILER=smtp`, `MAIL_HOST`, `MAIL_PORT`, `MAIL_SCHEME`, `MAIL_USERNAME`, `MAIL_PASSWORD`, `MAIL_FROM_ADDRESS`, `MAIL_FROM_NAME`, potem `php84 artisan config:cache`.
+
+## Cennik: netto i brutto
+
+Cennik pokazuje cenę netto, stawkę VAT i brutto. W formularzu cenę można wpisać netto albo brutto (przełącznik „Cenę wpisuję jako”); w bazie zawsze jest netto (`price_net`); cenę wpisaną brutto panel przelicza na netto według stawki VAT, z zaokrągleniem do grosza.
+
 ## Klucze weCMS
 
 ## Jak to działa

@@ -10,18 +10,18 @@ class CustomerController extends Controller
 {
     public function index(Request $request)
     {
-        $search = trim((string) $request->query('q'));
+        $filter = new \App\Hub\CustomerFilter($request->query());
 
         return view('customers.index', [
-            'search' => $search,
-            'customers' => Customer::withCount('licenses')
-                ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
-                    ->where('name', 'like', "%{$search}%")
-                    ->orWhere('email', 'like', "%{$search}%")
-                    ->orWhere('nip', 'like', "%{$search}%")))
+            'filter' => $filter,
+            'customers' => $filter->customers()
+                ->withCount(['licenses', 'sites', 'orders as pending_orders_count' => fn ($q) => $q->where('status', 'pending')])
                 ->orderBy('name')
-                ->paginate(25)
+                ->paginate(50)
                 ->withQueryString(),
+            'servers' => \App\Models\Site::whereNotNull('server')->where('server', '!=', '')->distinct()->orderBy('server')->pluck('server'),
+            'products' => \App\Models\Product::orderBy('sort')->orderBy('name')->get(['id', 'name']),
+            'templates' => \App\Models\MailTemplate::orderBy('sort')->orderBy('name')->get(),
         ]);
     }
 
@@ -40,7 +40,10 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        return view('customers.show', ['customer' => $customer->load('licenses', 'sites', 'orders.site', 'orders.customer')]);
+        return view('customers.show', [
+            'customer' => $customer->load('licenses', 'sites', 'orders.site', 'orders.customer'),
+            'mails' => $customer->mails()->with('campaign.user', 'site')->limit(50)->get(),
+        ]);
     }
 
     /** Odświeża dane z helpdesku dla wszystkich klientów. */

@@ -13,3 +13,6 @@ Schedule::command('hub:helpdesk-sync')->everyFifteenMinutes();
 
 // KSeF: wysyłka faktur czekających (błąd połączenia) i odbiór numerów KSeF.
 Schedule::command('hub:ksef')->everyFiveMinutes()->withoutOverlapping();
+
+// Masowa korespondencja do klientów: kolejna partia co minutę.
+Schedule::command('hub:campaigns')->everyMinute()->withoutOverlapping();

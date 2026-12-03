@@ -34,4 +34,10 @@ class Customer extends Model
     {
         return $this->hasMany(Order::class)->latest('id');
     }
+
+    /** Maile z panelu (kampanie masowe), najnowsze najpierw. */
+    public function mails(): HasMany
+    {
+        return $this->hasMany(MailCampaignRecipient::class)->latest('id');
+    }
 }

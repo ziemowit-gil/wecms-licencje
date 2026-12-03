@@ -1,0 +1,148 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Hub\OrderService;
+use App\Models\Activity;
+use App\Models\Customer;
+use App\Models\MailCampaign;
+use App\Models\MailTemplate;
+use App\Models\Product;
+use App\Models\Site;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Mail\SentMessage;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Mail\Events\MessageSent;
+use Tests\TestCase;
+
+class CampaignTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function customer(string $name, ?string $email, array $sites = []): Customer
+    {
+        $customer = Customer::create(['name' => $name, 'email' => $email]);
+        foreach ($sites as $domain => $attrs) {
+            $site = Site::create(['customer_id' => $customer->id, 'name' => $domain, 'domain' => $domain, 'hosting' => $attrs['hosting'] ?? 'own', 'server' => $attrs['server'] ?? 's89']);
+            if (isset($attrs['edition'])) {
+                $site->forceFill(['last_report' => ['edition' => $attrs['edition']]])->save();
+            }
+            if (isset($attrs['demo'])) {
+                $site->setDemoAccess(true, 'demo', 'abcd-efgh-jkmn');
+            }
+        }
+
+        return $customer;
+    }
+
+    public function test_customer_list_filters(): void
+    {
+        $this->actingAs(User::factory()->create());
+        $a = $this->customer('Alfa', 'alfa@example.org', ['alfa.pl' => ['hosting' => 'own', 'edition' => 'free', 'demo' => true]]);
+        $b = $this->customer('Beta', null, ['beta.pl' => ['hosting' => 'client', 'server' => 'h68', 'edition' => 'standard']]);
+        $c = $this->customer('Gamma', 'gamma@example.org');
+
+        $product = Product::where('code', 'hosting-s89')->first();
+        $product->update(['price_net' => 10000]);
+        $site = $a->sites()->first();
+        $site->subscriptions()->create(['product_id' => $product->id, 'starts_on' => today(), 'expires_on' => today()->addDays(10)]);
+        app(OrderService::class)->create($site, [$product]);
+
+        $names = fn (array $q) => $this->get(route('customers.index', $q))->assertOk()->viewData('customers')->pluck('name')->all();
+
+        $this->assertSame(['Alfa', 'Beta', 'Gamma'], $names([]));
+        $this->assertSame(['Beta'], $names(['hosting' => 'client']));
+        $this->assertSame(['Beta'], $names(['server' => 'h68']));
+        $this->assertSame(['Alfa'], $names(['edition' => 'free']));
+        $this->assertSame(['Beta'], $names(['edition' => 'paid']));
+        $this->assertSame(['Alfa'], $names(['product' => $product->id]));
+        $this->assertSame(['Alfa'], $names(['expiring' => 30]));
+        $this->assertSame([], $names(['expiring' => 5]));
+        $this->assertSame(['Alfa'], $names(['payments' => 'pending']));
+        $this->assertSame([], $names(['payments' => 'overdue']));
+        $this->assertSame(['Alfa'], $names(['demo' => 'on']));
+        $this->assertSame(['Beta'], $names(['demo' => 'none']));
+        $this->assertSame(['Beta'], $names(['email' => 'without']));
+        $this->assertSame(['Alfa', 'Gamma'], $names(['email' => 'with']));
+        $this->assertSame(['Gamma'], $names(['q' => 'gamma@']));
+        $this->assertSame(['Alfa', 'Beta', 'Gamma'], $names(['hosting' => 'nieznany']));
+
+        $this->get(route('customers.index'))->assertSee('Do zaznaczonych')->assertSee('Do wszystkich z filtra (3)');
+    }
+
+    public function test_mass_mail_preview_confirm_and_send(): void
+    {
+        config(['hub.campaign_batch' => 2]);
+        Event::fake([MessageSent::class]);
+        $user = User::factory()->create(['name' => 'Jan Kowalski', 'email' => 'jan@feer.example']);
+        $this->actingAs($user);
+
+        $a = $this->customer('Alfa', 'alfa@example.org', ['a1.pl' => ['demo' => true], 'a2.pl' => ['demo' => true], 'a3.pl' => []]);
+        $this->customer('Beta', null, ['beta.pl' => ['demo' => true]]);
+        $this->customer('Gamma', 'gamma@example.org');
+        $template = MailTemplate::create(['code' => 'info', 'name' => 'Informacja', 'subject' => 'Ważne: {domena}', 'body' => "Dzień dobry {klient},\n\nlogin: {login}\n\n{podpis}"]);
+
+        $params = ['template' => $template->id, 'scope' => 'filter', 'per_site' => 'each'];
+        $preview = $this->get(route('campaigns.create', $params))->assertOk()
+            ->assertSee('Podgląd dla: Alfa — a1.pl')->assertSee('Ważne: a1.pl')
+            ->assertSee('klient nie ma adresu e-mail')->assertSee('klient nie ma witryny')->assertSee('brak danych: {login}')
+            ->assertSee('Poczta panelu nie jest skonfigurowana');
+        $this->assertSame(2, $preview->viewData('toSend')->count());
+        $this->assertSame(3, $preview->viewData('skipped')->count());
+
+        // Bez potwierdzenia nic nie wychodzi.
+        $this->post(route('campaigns.store'), $params + ['expected' => 2])->assertSessionHasErrors('confirm');
+        // Zmieniona liczba odbiorców: wraca do podglądu.
+        $this->post(route('campaigns.store'), $params + ['expected' => 5, 'confirm' => 1])->assertRedirect();
+        $this->assertSame(0, MailCampaign::count());
+
+        $this->post(route('campaigns.store'), $params + ['expected' => 2, 'confirm' => 1])->assertRedirect();
+        $campaign = MailCampaign::firstOrFail();
+        $this->assertSame(['done', 2, 3, 0, 5], [$campaign->status, $campaign->sent, $campaign->skipped, $campaign->failed, $campaign->total]);
+        $this->assertSame('bez filtrów (wszyscy klienci)', $campaign->filters['label']);
+        Event::assertDispatchedTimes(MessageSent::class, 2);
+        Event::assertDispatched(MessageSent::class, function (MessageSent $e) {
+            $email = $e->message;
+
+            return $email->getTo()[0]->getAddress() === 'alfa@example.org'
+                && $email->getReplyTo()[0]->getAddress() === 'jan@feer.example'
+                && str_contains($email->getTextBody(), 'Jan Kowalski')
+                && ! str_contains($email->getTextBody(), 'wysłana automatycznie');
+        });
+
+        // Treść w bazie zaszyfrowana, historia przy kliencie i w dzienniku.
+        $raw = \DB::table('mail_campaign_recipients')->where('status', 'sent')->value('body');
+        $this->assertStringNotContainsString('login: demo', $raw);
+        $this->assertSame(2, Activity::where('customer_id', $a->id)->where('description', 'like', 'Wysłano mail%')->count());
+        $this->get(route('customers.show', $a))->assertOk()->assertSee('Korespondencja z panelu')->assertSee('Ważne: a2.pl')->assertSee('brak danych: {login}');
+        $this->get(route('campaigns.show', $campaign))->assertOk()->assertSee('wysłane 2');
+        $this->get(route('campaigns.index'))->assertOk()->assertSee('Informacja');
+    }
+
+    public function test_selected_customers_one_mail_each_batches_and_footer(): void
+    {
+        config(['hub.campaign_batch' => 1]);
+        Event::fake([MessageSent::class]);
+        $this->actingAs(User::factory()->create());
+        $a = $this->customer('Alfa', 'alfa@example.org', ['a1.pl' => [], 'a2.pl' => []]);
+        $b = $this->customer('Beta', 'beta@example.org', ['beta.pl' => []]);
+        $this->customer('Gamma', 'gamma@example.org', ['gamma.pl' => []]);
+        $template = MailTemplate::create(['code' => 'info', 'name' => 'Informacja', 'subject' => 'Info {domena}', 'body' => 'Treść dla {adres}']);
+
+        $params = ['template' => $template->id, 'scope' => 'selected', 'per_site' => 'first', 'ids' => [$a->id, $b->id]];
+        $this->get(route('campaigns.create', ['template' => $template->id, 'scope' => 'selected']))->assertSessionHasErrors('ids');
+        $this->assertSame(2, $this->get(route('campaigns.create', $params))->viewData('toSend')->count());
+
+        $this->post(route('campaigns.store'), $params + ['expected' => 2, 'confirm' => 1, 'with_footer' => 1]);
+        $campaign = MailCampaign::firstOrFail();
+        $this->assertSame(['sending', 1], [$campaign->status, $campaign->sent]);
+
+        $this->artisan('hub:campaigns')->assertSuccessful();
+        $campaign->refresh();
+        $this->assertSame(['done', 2], [$campaign->status, $campaign->sent]);
+        Event::assertDispatched(MessageSent::class, fn (MessageSent $e) => str_contains($e->message->getTextBody(), 'wysłana automatycznie')
+            && str_contains($e->message->getHtmlBody(), 'wysłana automatycznie'));
+        $this->assertSame(['Info a1.pl', 'Info beta.pl'], $campaign->recipients()->orderBy('id')->pluck('subject')->all());
+    }
+}
