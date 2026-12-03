@@ -5,6 +5,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FreeTokenController;
 use App\Http\Controllers\LicenseController;
+use App\Http\Controllers\LogtoController;
 use App\Http\Controllers\MailTemplateController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentPageController;
@@ -27,6 +28,8 @@ Route::post('darmowy-token', [FreeTokenController::class, 'store'])->middleware(
 Route::middleware('guest')->group(function () {
     Route::get('logowanie', [AuthController::class, 'show'])->name('login');
     Route::post('logowanie', [AuthController::class, 'login'])->name('login.attempt');
+    Route::get('logowanie/logto', [LogtoController::class, 'redirect'])->middleware('throttle:20,1')->name('login.logto');
+    Route::get('logowanie/logto/powrot', [LogtoController::class, 'callback'])->middleware('throttle:20,1')->name('login.logto.callback');
 });
 
 Route::middleware('auth')->group(function () {

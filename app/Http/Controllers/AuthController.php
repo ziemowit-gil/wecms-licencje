@@ -17,6 +17,7 @@ class AuthController extends Controller
 
     public function login(Request $request)
     {
+        abort_unless(\App\Hub\Logto::passwordLoginEnabled(), 404);
         $credentials = $request->validate([
             'email' => ['required', 'email'],
             'password' => ['required', 'string'],

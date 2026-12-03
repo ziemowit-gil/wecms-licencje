@@ -75,4 +75,15 @@ return [
         'api_key' => env('P24_API_KEY'),
         'sandbox' => (bool) env('P24_SANDBOX', true),
     ],
+
+    // Logowanie do panelu przez Logto (logowanie jednokrotne FEER, OIDC + PKCE).
+    // Wchodzi tylko istniejący użytkownik panelu z tym samym, potwierdzonym e-mailem.
+    'logto' => [
+        'issuer' => rtrim((string) env('LOGTO_ISSUER', ''), '/'),   // np. https://logto.feer.org.pl/oidc
+        'client_id' => env('LOGTO_CLIENT_ID', ''),
+        'client_secret' => env('LOGTO_CLIENT_SECRET', ''),
+        'timeout' => 15,
+    ],
+    // false = tylko Logto (formularz hasła znika). Gdy Logto nie jest skonfigurowane, hasło działa zawsze.
+    'password_login' => (bool) env('HUB_PASSWORD_LOGIN', true),
 ];
