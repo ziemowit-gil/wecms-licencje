@@ -5,6 +5,7 @@ use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\FreeTokenController;
 use App\Http\Controllers\LicenseController;
+use App\Http\Controllers\MailTemplateController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentPageController;
 use App\Http\Controllers\ProductController;
@@ -54,6 +55,11 @@ Route::middleware('auth')->group(function () {
     Route::post('witryny/{site}/zaloguj', [SiteController::class, 'adminLogin'])->middleware('throttle:20,1')->name('sites.admin-login');
     Route::post('witryny/{site}/demo', [SiteController::class, 'demo'])->middleware('throttle:20,1')->name('sites.demo');
     Route::get('witryny/{site}/zestawienie', [SiteController::class, 'summary'])->name('sites.summary');
+    Route::get('witryny/{site}/mail/{mailTemplate}', [MailTemplateController::class, 'compose'])->name('sites.mail');
+    Route::resource('szablony-maili', MailTemplateController::class)
+        ->except(['show'])
+        ->parameters(['szablony-maili' => 'mailTemplate'])
+        ->names('mail-templates');
     Route::post('witryny/{site}/token', [SiteController::class, 'token'])->name('sites.token');
     Route::post('witryny/{site}/uslugi', [SubscriptionController::class, 'store'])->name('subscriptions.store');
     Route::get('uslugi/{subscription}/edytuj', [SubscriptionController::class, 'edit'])->name('subscriptions.edit');

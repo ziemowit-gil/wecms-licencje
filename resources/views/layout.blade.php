@@ -21,6 +21,7 @@
                 'Klienci i witryny' => [
                     ['sites.index', 'Witryny', ['sites.*', 'subscriptions.*'], 'M3 5h18v14H3zM3 9h18'],
                     ['customers.index', 'Klienci', 'customers.*', 'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6M22 21a5 5 0 0 0-5-5'],
+                    ['mail-templates.index', 'Szablony maili', 'mail-templates.*', 'M3 5h18v14H3zM3 6l9 7 9-7'],
                 ],
                 'Sprzedaż' => [
                     ['orders.index', 'Płatności', 'orders.*', 'M3 6h18v12H3zM3 10h18M7 15h4'],

@@ -65,6 +65,10 @@ Faktura (wizualizacja) ma kod QR KSeF (KOD I) z numerem KSeF. Stawka 0 w pozycja
 (`HUB_HELPDESK_URL`, `HUB_HELPDESK_TOKEN` = `FEERCRM_HUB_TOKEN` w FreeScout). Klient łączy się po numerze (K-01),
 NIP, e-mailu albo domenie witryny; na karcie klienta otwarte zgłoszenia, na pulpicie ich liczba.
 
+## Szablony maili
+
+Menu Szablony maili: szablony z polami w nawiasach klamrowych (`{adres}`, `{login}`, `{haslo}`, `{platnosc_link}`, `{podpis}` i inne, lista w formularzu). Na stronie witryny karta „Maile do klienta” daje gotowy mail z danymi tej witryny: do skopiowania albo otwarcia w programie pocztowym (mailto na adres klienta). Pola bez danych zostają w nawiasach, a panel je wypisuje. Startowe szablony (migracja `create_mail_templates_table`): wersja demo uruchomiona, strona uruchomiona, prośba o płatność.
+
 ## Klucze weCMS
 
 ## Jak to działa

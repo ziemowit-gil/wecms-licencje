@@ -112,6 +112,20 @@
         </form>
     </section>
 
+    <section class="card" aria-labelledby="mails-h" style="margin-top:1rem">
+        <h2 id="mails-h" style="margin-top:0">Maile do klienta</h2>
+        @if ($mailTemplates->isEmpty())
+            <p class="muted">Nie ma szablonów. <a href="{{ route('mail-templates.create') }}">Dodaj szablon maila</a>.</p>
+        @else
+            <p class="muted">Gotowy mail z danymi tej witryny (adres, dane wersji demo, ostatnia płatność do zapłaty) do skopiowania albo otwarcia w programie pocztowym.</p>
+            <ul class="actions" style="list-style:none;padding:0;display:flex;flex-wrap:wrap;gap:.5rem">
+                @foreach ($mailTemplates as $mailTemplate)
+                    <li><a class="btn secondary" href="{{ route('sites.mail', [$site, $mailTemplate]) }}">{{ $mailTemplate->name }}</a></li>
+                @endforeach
+            </ul>
+        @endif
+    </section>
+
     <h2>Usługi i licencje</h2>
     @if ($site->subscriptions->isEmpty())
         <p class="muted">Witryna nie ma jeszcze usług.</p>

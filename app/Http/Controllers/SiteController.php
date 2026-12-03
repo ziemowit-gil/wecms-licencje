@@ -57,6 +57,7 @@ class SiteController extends Controller
             'orders' => Order::where('site_id', $site->id)->latest('id')->limit(20)->get(),
             'products' => Product::where('active', true)->orderBy('sort')->get(),
             'newToken' => session('new_token'),
+            'mailTemplates' => \App\Models\MailTemplate::orderBy('sort')->orderBy('name')->get(),
         ]);
     }
 
