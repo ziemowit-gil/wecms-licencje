@@ -41,11 +41,11 @@ class CreateRenewals extends Command
 
             if (config('hub.notify_customers') && $site->customer->email) {
                 try {
-                    Mail::raw(
+                    Mail::raw(\App\Hub\SystemMail::body(
                         "Dzień dobry,\n\nusługi witryny {$site->domain} wkrótce się kończą: {$names}.\n\n"
                         ."Przygotowaliśmy zamówienie odnowienia {$order->number} na kwotę {$order->grossLabel()} brutto.\n"
                         ."Zapłacić można tutaj: {$order->payUrl()}\n\n"
-                        ."Stan licencji widać też w panelu CMS: System → Licencje i płatności.\n",
+                        ."Stan licencji widać też w panelu CMS: System → Licencje i płatności.\n"),
                         fn ($m) => $m->to($site->customer->email)->subject("Odnowienie usług weCMS — {$site->domain}")
                     );
                     $order->forceFill(['reminded_at' => now()])->save();

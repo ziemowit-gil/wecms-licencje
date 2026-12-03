@@ -40,6 +40,14 @@
         .sum-top .date { text-align: right; font-size: .9rem; color: #4a4a45; }
         .sum-accent { height: 6px; background: linear-gradient(90deg, #1559d6 0 70%, #ea8f00 70% 100%); margin: 1.75rem 0 2rem; border-radius: 3px; }
         .sum h2 { font-size: .8rem; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: #1559d6; margin: 2.25rem 0 .75rem; }
+        .sum-kv { width: 100%; border-collapse: collapse; font-size: .95rem; }
+        .sum-kv th, .sum-kv td { border: 1px solid #d8d6cf; padding: .6rem .85rem; text-align: left; vertical-align: top; }
+        .sum-kv th { width: 32%; background: #f6f6f3; font-weight: 700; font-size: .82rem; letter-spacing: .04em; text-transform: uppercase; color: #3d3d39; }
+        .sum-kv td { font-weight: 600; word-break: break-word; }
+        .sum-kv-access th { background: #fff3df; color: #5c3800; }
+        .sum-kv-access td { background: #fff; }
+        .sum-table td { border-left: 1px solid #e3e2dc; border-right: 1px solid #e3e2dc; }
+        .sum-note { font-size: .88rem; color: #4a4a45; margin: .5rem 0 0; }
         .sum-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr)); gap: .75rem; margin: 0; }
         .sum-grid div { background: #f6f6f3; padding: .75rem 1rem; border-radius: 6px; }
         .sum-grid dt { font-size: .72rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #4a4a45; }
@@ -89,33 +97,37 @@
     <div class="sum-accent" aria-hidden="true"></div>
 
     <h2>Witryna</h2>
-    <dl class="sum-grid">
-        <div><dt>Adres</dt><dd>{{ $demoUrl }}</dd></div>
-        <div><dt>Organizacja</dt><dd>{{ $site->customer->name }}</dd></div>
-        <div><dt>Hosting</dt><dd>{{ $site->hostingLabel() }}@if ($site->server) ({{ $site->server }})@endif</dd></div>
-        @if (! empty($report['site_name']))<div><dt>Nazwa w CMS</dt><dd>{{ $report['site_name'] }}</dd></div>@endif
-        @if ($site->path)<div><dt>Katalog</dt><dd>{{ $site->path }}</dd></div>@endif
-    </dl>
+    <table class="sum-kv"><tbody>
+        <tr><th scope="row">Adres</th><td>{{ $demoUrl }}</td></tr>
+        <tr><th scope="row">Organizacja</th><td>{{ $site->customer->name }}</td></tr>
+        <tr><th scope="row">Hosting</th><td>{{ $site->hostingLabel() }}@if ($site->server) ({{ $site->server }})@endif</td></tr>
+        @if (! empty($report['site_name']))<tr><th scope="row">Nazwa w CMS</th><td>{{ $report['site_name'] }}</td></tr>@endif
+        @if ($site->path)<tr><th scope="row">Katalog</th><td>{{ $site->path }}</td></tr>@endif
+    </tbody></table>
 
     <h2>Ustawienia instalacji</h2>
     @if ($report)
-        <dl class="sum-grid">
-            <div><dt>Wersja weCMS</dt><dd>{{ $report['cms_version'] ?? '—' }}</dd></div>
-            <div><dt>Wersja</dt><dd>{{ ($report['edition'] ?? '') === 'pro' ? 'płatna (pełna)' : 'darmowa' }}</dd></div>
-            <div><dt>Szablon</dt><dd>{{ $report['template'] ?? '—' }}</dd></div>
-            <div><dt>PHP / Laravel</dt><dd>{{ $report['php'] ?? '—' }} / {{ $report['laravel'] ?? '—' }}</dd></div>
-            <div><dt>BIP podmiotu</dt><dd>{{ $site->bip_enabled ? 'uruchomiony' : 'nieaktywny' }}</dd></div>
-            <div><dt>Wersja demo</dt><dd>{{ $site->demo_login ? ($site->demo_enabled ? 'z logowaniem' : 'bez logowania') : '—' }}</dd></div>
-            @if (! empty($report['branch']))<div><dt>Gałąź</dt><dd>{{ $report['branch'] }}</dd></div>@endif
-            <div><dt>Ostatni kontakt</dt><dd>{{ $site->last_seen_at?->format('d.m.Y H:i') ?? '—' }}</dd></div>
-        </dl>
+        <table class="sum-kv"><tbody>
+            <tr><th scope="row">Wersja weCMS</th><td>{{ $report['cms_version'] ?? '—' }}</td></tr>
+            <tr><th scope="row">Wersja</th><td>{{ ($report['edition'] ?? '') === 'pro' ? 'płatna (pełna)' : 'darmowa' }}</td></tr>
+            <tr><th scope="row">Szablon</th><td>{{ $report['template'] ?? '—' }}</td></tr>
+            <tr><th scope="row">PHP / Laravel</th><td>{{ $report['php'] ?? '—' }} / {{ $report['laravel'] ?? '—' }}</td></tr>
+            <tr><th scope="row">BIP podmiotu</th><td>{{ $site->bip_enabled ? 'uruchomiony' : 'nieaktywny' }}</td></tr>
+            <tr><th scope="row">Wersja demo</th><td>{{ $site->demo_login ? ($site->demo_enabled ? 'z logowaniem' : 'bez logowania') : '—' }}</td></tr>
+            @if (! empty($report['branch']))<tr><th scope="row">Gałąź</th><td>{{ $report['branch'] }}</td></tr>@endif
+            <tr><th scope="row">Ostatni kontakt</th><td>{{ $site->last_seen_at?->format('d.m.Y H:i') ?? '—' }}</td></tr>
+        </tbody></table>
     @else
         <p>CMS nie przesłał jeszcze raportu (połącz instalację tokenem witryny).</p>
     @endif
 
     <h2>Moduły włączone w CMS</h2>
     @if ($moduleNames->isNotEmpty())
-        <ul class="sum-modules">@foreach ($moduleNames as $name)<li>{{ $name }}</li>@endforeach</ul>
+        <table class="sum-table">
+            <caption class="sr-only">Moduły włączone w CMS</caption>
+            <thead><tr><th scope="col" class="num" style="width:3rem">Lp.</th><th scope="col">Moduł</th></tr></thead>
+            <tbody>@foreach ($moduleNames->values() as $i => $name)<tr><td class="num">{{ $i + 1 }}</td><td>{{ $name }}</td></tr>@endforeach</tbody>
+        </table>
     @else
         <p>Brak danych.</p>
     @endif
@@ -157,14 +169,27 @@
     @if ($access && $site->demo_login)
         <h2>Dostęp do wersji demo</h2>
         <div class="sum-access">
-            <dl class="sum-grid">
-                <div><dt>Adres</dt><dd>{{ $demoUrl }}</dd></div>
-                <div><dt>Login</dt><dd><code>{{ $site->demo_login }}</code></dd></div>
-                <div><dt>Hasło</dt><dd><code>{{ $site->demo_password }}</code></dd></div>
-            </dl>
+            <table class="sum-kv sum-kv-access"><tbody>
+                <tr><th scope="row">Adres</th><td>{{ $demoUrl }}</td></tr>
+                <tr><th scope="row">Login</th><td><code>{{ $site->demo_login }}</code></td></tr>
+                <tr><th scope="row">Hasło</th><td><code>{{ $site->demo_password }}</code></td></tr>
+            </tbody></table>
             <p>{{ $site->demo_enabled ? 'Na stronie „To jest wersja demo” wpisz login i hasło.' : 'Logowanie do wersji demo jest teraz wyłączone.' }}
                 Dane można zmienić w panelu usługi (witryna → Wersja demo).</p>
         </div>
+        @if ($site->demo_accounts)
+            <h2>Konta demo w panelu CMS</h2>
+            <table class="sum-table">
+                <caption class="sr-only">Konta demo w panelu CMS (logowanie: {{ $demoUrl }}/login)</caption>
+                <thead><tr><th scope="col">Rola</th><th scope="col">Login (e-mail)</th><th scope="col">Hasło</th></tr></thead>
+                <tbody>
+                    @foreach ($site->demo_accounts as $account)
+                        <tr><td>{{ $account['label'] }}</td><td><code>{{ $account['email'] }}</code></td><td><code>{{ $account['password'] }}</code></td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+            <p class="sum-note">Logowanie do panelu: {{ $demoUrl }}/login</p>
+        @endif
     @endif
 
     <p class="sum-foot">Zestawienie z usługi weCMS: licencje i płatności ({{ parse_url(config('app.url'), PHP_URL_HOST) }}), {{ now()->format('d.m.Y H:i') }}.</p>

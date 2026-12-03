@@ -28,7 +28,7 @@ class MailTemplateTest extends TestCase
         $this->assertSame(['demo', 'start', 'platnosc'], MailTemplate::orderBy('sort')->pluck('code')->all());
         $site = $this->site();
         $site->setDemoAccess(true, 'pietrus', 'tajne-haslo-1');
-        $site->save();
+        $site->generateDemoAccounts(['admin', 'content_editor']);
 
         $user = User::factory()->create(['name' => 'Jan Kowalski']);
         $this->actingAs($user);
@@ -39,6 +39,9 @@ class MailTemplateTest extends TestCase
         $this->assertStringContainsString("https://demo.example.org\n", $mail['body']);
         $this->assertStringContainsString("login: pietrus\nhasło: tajne-haslo-1", $mail['body']);
         $this->assertStringContainsString('Jan Kowalski', $mail['body']);
+        $this->assertMatchesRegularExpression('/Rola +Login \(e-mail\) +Hasło\n-+ +-+ +-+\nAdministrator +admin@demo\.demo\.example\.org +[a-z2-9-]{14}/u', $mail['body']);
+        $this->assertStringContainsString('<table', $mail['html']);
+        $this->assertStringContainsString('edytor-tresci@demo.demo.example.org', $mail['html']);
         $this->assertStringNotContainsString('—', $mail['body']);
 
         // Bez płatności do zapłaty: pola zostają w nawiasach i są zgłoszone.
@@ -66,7 +69,7 @@ class MailTemplateTest extends TestCase
 
         $this->actingAs(User::factory()->create());
         $demo = MailTemplate::where('code', 'demo')->first();
-        $this->get(route('sites.mail', [$site, $demo]))->assertOk()->assertSee('Wygeneruj dane wersji demo');
+        $this->get(route('sites.mail', [$site, $demo]))->assertOk()->assertSee('Uzupełnij dane wersji demo i konta');
 
         $this->post(route('sites.demo-generate', $site), ['mail' => $demo->id])->assertRedirect(route('sites.mail', [$site, $demo]));
         $site->refresh();
@@ -75,12 +78,35 @@ class MailTemplateTest extends TestCase
         $this->assertTrue(password_verify($site->demo_password, $site->demo_password_hash));
         $this->assertSame([], MailTemplates::render($demo, $site)['missing']);
 
-        // Ponowne generowanie: login zostaje, hasło nowe.
+        $this->assertCount(9, $site->demo_accounts);
+        $this->assertSame('admin@demo.wecms-pietrus.feer.org.pl', $site->demo_accounts[0]['email']);
+        $this->assertCount(9, $site->demoForCms()['accounts']);
+        $this->assertArrayNotHasKey('password', $site->demoForCms()['accounts'][0]);
+
+        // Ponowne uzupełnianie: istniejące dane i konta bez zmian, dochodzą tylko brakujące role.
         $old = $site->demo_password;
+        $oldAdmin = $site->demo_accounts[0]['password'];
         $site->forceFill(['demo_login' => 'wlasny'])->save();
-        $this->post(route('sites.demo-generate', $site))->assertRedirect(route('sites.show', $site));
-        $this->assertSame('wlasny', $site->fresh()->demo_login);
-        $this->assertNotSame($old, $site->fresh()->demo_password);
+        $this->post(route('sites.demo-generate', $site), ['roles_sent' => 1, 'roles' => ['admin']])->assertRedirect(route('sites.show', $site));
+        $site->refresh();
+        $this->assertSame(['wlasny', $old], [$site->demo_login, $site->demo_password]);
+        $this->assertSame([['admin', $oldAdmin]], array_map(fn ($a) => [$a['role'], $a['password']], $site->demo_accounts));
+        $this->post(route('sites.demo-generate', $site), ['roles_sent' => 1, 'roles' => ['admin', 'bip_editor']]);
+        $site->refresh();
+        $this->assertSame($oldAdmin, $site->demo_accounts[0]['password']);
+        $this->assertSame('bip_editor', $site->demo_accounts[1]['role']);
+
+        // Nowe hasła tylko na wyraźne polecenie.
+        $this->post(route('sites.demo-generate', $site), ['nowe' => 1])->assertRedirect();
+        $site->refresh();
+        $this->assertSame('wlasny', $site->demo_login);
+        $this->assertNotSame($old, $site->demo_password);
+        $this->assertNotSame($oldAdmin, $site->demo_accounts[0]['password']);
+
+        // Wyłączenie kont: pusta lista trafia do CMS.
+        $this->post(route('sites.demo-accounts-disable', $site))->assertRedirect();
+        $this->assertSame([], $site->fresh()->demoForCms()['accounts']);
+        $this->get(route('sites.show', $site))->assertOk()->assertSee('Konta demo są wyłączone');
     }
 
     public function test_templates_can_be_managed(): void

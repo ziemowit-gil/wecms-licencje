@@ -19,11 +19,24 @@ class Site extends Model
 
     protected $fillable = ['customer_id', 'name', 'domain', 'hosting', 'server', 'path', 'branch', 'notes', 'bip_enabled'];
 
-    protected $hidden = ['api_token_hash', 'demo_password', 'demo_password_hash'];
+    protected $hidden = ['api_token_hash', 'demo_password', 'demo_password_hash', 'demo_accounts'];
+
+    /** Role kont demo w CMS: klucz roli => [nazwa, początek adresu e-mail]. „editor” (grupy) pomijamy — wymaga grupy. */
+    public const DEMO_ROLES = [
+        'admin' => ['Administrator', 'admin'],
+        'content_editor' => ['Edytor treści', 'edytor-tresci'],
+        'independent_editor' => ['Samodzielny edytor', 'samodzielny-edytor'],
+        'coordinator' => ['Koordynator', 'koordynator'],
+        'pr_editor' => ['Redaktor PR', 'redaktor-pr'],
+        'bip_editor_plus' => ['Edytor BIP+', 'edytor-bip-plus'],
+        'bip_editor' => ['Edytor BIP', 'edytor-bip'],
+        'newsletter_editor' => ['Redaktor newslettera', 'redaktor-newslettera'],
+        'newsletter_publisher' => ['Wydawca newslettera', 'wydawca-newslettera'],
+    ];
 
     protected function casts(): array
     {
-        return ['bip_enabled' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
+        return ['bip_enabled' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'demo_accounts' => 'encrypted:array', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -102,6 +115,52 @@ class Site extends Model
         return implode('-', $groups);
     }
 
+    /** Role kont demo, które zna ta instalacja (z raportu CMS), w kolejności DEMO_ROLES: klucz => nazwa. */
+    public function demoRoles(): array
+    {
+        $reported = (array) ($this->last_report['roles'] ?? []);
+        $roles = [];
+        foreach (self::DEMO_ROLES as $key => [$label]) {
+            if (! $reported || array_key_exists($key, $reported)) {
+                $roles[$key] = (string) ($reported[$key] ?? $label);
+            }
+        }
+
+        return $roles;
+    }
+
+    /**
+     * Konta demo dla podanych ról (adresy {rola}@demo.{domena}). Istniejące konta zostają z tym samym hasłem,
+     * chyba że $fresh = true. Pusta lista = wyłączenie kont w CMS.
+     */
+    public function generateDemoAccounts(array $roles, bool $fresh = false): void
+    {
+        $available = $this->demoRoles();
+        $domain = strtolower(preg_replace('/^www\./i', '', (string) $this->domain));
+        $existing = collect($this->demo_accounts ?? [])->keyBy('role');
+        $accounts = [];
+        foreach (array_keys($available) as $role) {
+            if (! in_array($role, $roles, true)) {
+                continue;
+            }
+            if (! $fresh && $existing->has($role)) {
+                $accounts[] = $existing[$role];
+
+                continue;
+            }
+            $password = self::generateDemoPassword();
+            $accounts[] = [
+                'role' => $role,
+                'label' => $available[$role],
+                'email' => self::DEMO_ROLES[$role][1].'@demo.'.$domain,
+                'password' => $password,
+                'password_hash' => password_hash($password, PASSWORD_BCRYPT),
+            ];
+        }
+        $this->demo_accounts = $accounts;
+        $this->save();
+    }
+
     /** Wersja demo w CMS: null = usługa nic nie ustawia (CMS bierze dane z .env). */
     public function demoForCms(): ?array
     {
@@ -109,11 +168,19 @@ class Site extends Model
             return null;
         }
 
-        return [
+        $demo = [
             'enabled' => $this->demo_enabled && $this->demo_password_hash !== null,
             'login' => $this->demo_login,
             'password_hash' => $this->demo_password_hash,
         ];
+        if ($this->demo_accounts !== null) {
+            // Bez haseł jawnych: CMS dostaje tylko skróty bcrypt.
+            $demo['accounts'] = array_map(fn (array $a) => [
+                'email' => $a['email'], 'name' => $a['label'].' (demo)', 'role' => $a['role'], 'password_hash' => $a['password_hash'],
+            ], $this->demo_accounts);
+        }
+
+        return $demo;
     }
 
     public function hostingLabel(): string

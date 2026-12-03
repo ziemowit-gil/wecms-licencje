@@ -125,17 +125,42 @@ class SiteController extends Controller
         return redirect()->route('sites.show', $site)->with('status', 'Zapisano dane wersji demo. '.self::pingCms($site));
     }
 
-    /** Generuje dane wersji demo: login z domeny (obecny zostaje), nowe hasło; włącza logowanie i powiadamia CMS. */
+    /**
+     * Dane wersji demo i konta w CMS. Domyślnie tylko uzupełnia braki: istniejący login i hasło wersji demo
+     * oraz istniejące konta zostają bez zmian. „nowe=1” generuje nowe hasła wszędzie.
+     */
     public function generateDemo(Request $request, Site $site)
     {
         $site->loadMissing('customer');
-        $site->setDemoAccess(true, $site->demo_login ?: $site->suggestDemoLogin(), Site::generateDemoPassword());
-        Activity::log("Wersja demo {$site->domain}: wygenerowano nowe hasło, login {$site->demo_login}.", site: $site);
-        $status = 'Wygenerowano dane wersji demo. '.self::pingCms($site);
+        $fresh = $request->boolean('nowe');
+        $before = collect($site->demo_accounts ?? [])->pluck('role')->all();
+
+        if ($fresh || ! $site->demo_password_hash) {
+            $site->setDemoAccess(true, $site->demo_login ?: $site->suggestDemoLogin(), Site::generateDemoPassword());
+        } elseif (! $site->demo_enabled) {
+            $site->setDemoAccess(true, null, null);
+        }
+        $roles = $request->has('roles') || $request->boolean('roles_sent')
+            ? array_values(array_filter((array) $request->input('roles', []), 'is_string'))
+            : ($site->demo_accounts ? array_column($site->demo_accounts, 'role') : array_keys($site->demoRoles()));
+        $site->generateDemoAccounts($roles, $fresh);
+
+        $added = count(array_diff(array_column($site->demo_accounts, 'role'), $before));
+        Activity::log("Wersja demo {$site->domain}: ".($fresh ? 'nowe hasła' : 'uzupełniono dane').", kont w CMS: ".count($site->demo_accounts)." (nowych {$added}).", site: $site);
+        $status = ($fresh ? 'Wygenerowano nowe hasła wersji demo i kont.' : 'Uzupełniono dane wersji demo'.($added ? " (nowe konta: {$added})" : ' (bez zmian w istniejących danych)').'.').' '.self::pingCms($site);
 
         $template = $request->integer('mail') ? \App\Models\MailTemplate::find($request->integer('mail')) : null;
 
         return ($template ? redirect()->route('sites.mail', [$site, $template]) : redirect()->route('sites.show', $site))->with('status', $status);
+    }
+
+    /** Wyłącza konta demo w CMS (np. przed uruchomieniem strony). */
+    public function disableDemoAccounts(Site $site)
+    {
+        $site->generateDemoAccounts([]);
+        Activity::log("Wersja demo {$site->domain}: wyłączono konta demo w CMS.", site: $site);
+
+        return redirect()->route('sites.show', $site)->with('status', 'Konta demo zostaną wyłączone w CMS. '.self::pingCms($site));
     }
 
     /** Zestawienie ustawień witryny, modułów i usług (z cenami albo bez, z danymi wersji demo albo bez). */

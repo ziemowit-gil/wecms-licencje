@@ -110,12 +110,59 @@
             </div>
             <button type="submit" class="btn">Zapisz dane wersji demo</button>
         </form>
-        <form method="post" action="{{ route('sites.demo-generate', $site) }}" style="margin-top:.75rem"
-              @if ($site->demo_password_hash) data-confirm="Wygenerować nowe hasło? Obecne przestanie działać, a CMS dostanie zmianę od razu." @endif>
+        <h3 style="margin-bottom:.4rem">Konta demo w panelu CMS</h3>
+        @if ($site->demo_accounts)
+            <div class="table-wrap">
+                <table>
+                    <caption class="sr-only">Konta demo w panelu CMS</caption>
+                    <thead><tr><th scope="col">Rola</th><th scope="col">Login (e-mail)</th><th scope="col">Hasło</th></tr></thead>
+                    <tbody>
+                        @foreach ($site->demo_accounts as $account)
+                            <tr>
+                                <td>{{ $account['label'] }}</td>
+                                <td><code>{{ $account['email'] }}</code></td>
+                                <td><span data-mask aria-hidden="true">••••••••</span><code data-secret hidden>{{ $account['password'] }}</code>
+                                    <button type="button" class="link-btn" data-reveal aria-pressed="false" style="margin-left:.5rem">Pokaż hasło</button></td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        @elseif (is_array($site->demo_accounts))
+            <p class="muted">Konta demo są wyłączone.</p>
+        @else
+            <p class="muted">Brak kont demo. Zaznacz role i kliknij „Uzupełnij”.</p>
+        @endif
+        <form method="post" action="{{ route('sites.demo-generate', $site) }}" style="margin-top:1rem">
             @csrf
-            <button type="submit" class="btn secondary">Wygeneruj dane automatycznie</button>
-            <span class="muted">Login z domeny ({{ $site->demo_login ?: $site->suggestDemoLogin() }}), nowe hasło w postaci abcd-efgh-jkmn.</span>
+            <input type="hidden" name="roles_sent" value="1">
+            <fieldset style="border:0;padding:0;margin:0">
+                <legend><strong>Role kont demo</strong></legend>
+                @php($chosen = $site->demo_accounts ? array_column($site->demo_accounts, 'role') : array_keys($site->demoRoles()))
+                <ul class="checks" style="columns:2 14rem">
+                    @foreach ($site->demoRoles() as $role => $label)
+                        <li><input type="checkbox" id="role-{{ $role }}" name="roles[]" value="{{ $role }}" @checked(in_array($role, $chosen, true))><label for="role-{{ $role }}">{{ $label }}</label></li>
+                    @endforeach
+                </ul>
+            </fieldset>
+            <button type="submit" class="btn secondary">Uzupełnij dane wersji demo i konta</button>
+            <span class="muted">Istniejący login, hasło i konta zostają bez zmian; dochodzą tylko brakujące. Odznaczona rola = konto wyłączone w CMS.</span>
         </form>
+        <div class="actions" style="margin-top:.75rem">
+            @if ($site->demo_password_hash)
+                <form method="post" action="{{ route('sites.demo-generate', $site) }}" class="inline-form"
+                      data-confirm="Wygenerować NOWE hasła wersji demo i wszystkich kont demo? Obecne przestaną działać, CMS dostanie zmianę od razu.">
+                    @csrf <input type="hidden" name="nowe" value="1">
+                    <button type="submit" class="link-btn danger">Wygeneruj nowe hasła</button>
+                </form>
+            @endif
+            @if ($site->demo_accounts)
+                <form method="post" action="{{ route('sites.demo-accounts-disable', $site) }}" class="inline-form"
+                      data-confirm="Wyłączyć wszystkie konta demo w CMS (np. przed uruchomieniem strony)?">
+                    @csrf <button type="submit" class="link-btn danger">Wyłącz konta demo</button>
+                </form>
+            @endif
+        </div>
     </section>
 
     <section class="card" aria-labelledby="mails-h" style="margin-top:1rem">
@@ -197,7 +244,7 @@
 <script>
 document.querySelectorAll('[data-reveal]').forEach(function (button) {
     button.addEventListener('click', function () {
-        var dd = button.closest('dd'), shown = button.getAttribute('aria-pressed') === 'true';
+        var dd = button.closest('dd, td'), shown = button.getAttribute('aria-pressed') === 'true';
         dd.querySelector('[data-secret]').hidden = shown;
         dd.querySelector('[data-mask]').hidden = ! shown;
         button.setAttribute('aria-pressed', shown ? 'false' : 'true');
