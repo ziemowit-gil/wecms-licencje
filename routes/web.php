@@ -17,6 +17,10 @@ Route::get('platnosc/{token}', [PaymentPageController::class, 'show'])->where('t
 Route::post('platnosc/{token}/online', [PaymentPageController::class, 'online'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('pay.online');
 Route::get('platnosc/{token}/powrot', [PaymentPageController::class, 'returned'])->where('token', '[A-Za-z0-9]{40}')->name('pay.return');
 
+// Publiczny token dla bezpłatnej wersji weCMS (HUB_PUBLIC_TOKENS=false wyłącza stronę).
+Route::get('darmowy-token', [\App\Http\Controllers\FreeTokenController::class, 'show'])->name('free-token.show');
+Route::post('darmowy-token', [\App\Http\Controllers\FreeTokenController::class, 'store'])->middleware('throttle:5,10')->name('free-token.store');
+
 Route::middleware('guest')->group(function () {
     Route::get('logowanie', [AuthController::class, 'show'])->name('login');
     Route::post('logowanie', [AuthController::class, 'login'])->name('login.attempt');

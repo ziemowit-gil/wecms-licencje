@@ -141,3 +141,6 @@ body.has-sidebar > main { max-width: 1240px; width: 100%; margin: 0; padding: 2r
     .nav-toggle > summary::-webkit-details-marker { display: none; }
     .nav-toggle > summary::before { content: "☰"; margin-right: .5rem; }
 }
+
+/* Pułapka na boty w formularzu publicznym */
+.hp { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }

@@ -5,6 +5,10 @@
         <h1>Witryny</h1>
         <a class="btn" href="{{ route('sites.create') }}">Dodaj witrynę</a>
     </div>
+    @if (config('hub.public_tokens'))
+        <p class="muted">Wersja bezpłatna: organizacje same rejestrują instalację i dostają token na publicznej stronie
+            <a href="{{ route('free-token.show') }}">{{ route('free-token.show') }}</a> (witryny z notatką „Wersja bezpłatna”).</p>
+    @endif
 
     <form method="get" class="filters" role="search" aria-label="Filtruj witryny">
         <div class="field">

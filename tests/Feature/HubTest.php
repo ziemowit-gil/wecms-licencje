@@ -189,4 +189,27 @@ class HubTest extends TestCase
         $this->assertSame('admin@example.org', $payload['email']);
         $this->assertLessThanOrEqual(time() + 60, $payload['exp']);
     }
+
+    public function test_public_free_token_page(): void
+    {
+        $this->get(route('free-token.show'))->assertOk()->assertSee('Wygeneruj token');
+        $this->post(route('free-token.store'), ['organization' => 'Stowarzyszenie', 'email' => 'biuro@example.org', 'domain' => 'zly adres', 'consent' => '1'])
+            ->assertSessionHasErrors('domain');
+
+        $response = $this->post(route('free-token.store'), ['organization' => 'Stowarzyszenie', 'email' => 'biuro@example.org', 'domain' => 'https://www.stow.example.org/', 'consent' => '1']);
+        $response->assertRedirect(route('free-token.show'));
+        $token = session('free_token');
+        $this->assertMatchesRegularExpression('/^wch_[A-Za-z0-9]{40}$/', $token);
+        $site = Site::where('domain', 'stow.example.org')->firstOrFail();
+        $this->assertSame($site->id, Site::findByToken($token)?->id);
+        $this->assertSame('client', $site->hosting);
+
+        $this->post(route('free-token.store'), ['organization' => 'Ktoś', 'email' => 'x@example.org', 'domain' => 'stow.example.org', 'consent' => '1'])
+            ->assertSessionHasErrors('domain');
+        $this->post(route('free-token.store'), ['organization' => 'Bot', 'email' => 'b@example.org', 'domain' => 'bot.example.org', 'consent' => '1', 'website' => 'x']);
+        $this->assertFalse(Site::where('domain', 'bot.example.org')->exists());
+
+        config(['hub.public_tokens' => false]);
+        $this->get(route('free-token.show'))->assertNotFound();
+    }
 }

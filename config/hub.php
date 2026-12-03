@@ -2,6 +2,9 @@
 
 /** Usługa SaaS dla instalacji weCMS: witryny, usługi, płatności. */
 return [
+    // Publiczna strona /darmowy-token: każdy może zarejestrować instalację wersji bezpłatnej i dostać token.
+    'public_tokens' => (bool) env('HUB_PUBLIC_TOKENS', true),
+
     // Ile dni przed końcem usługi powstaje zamówienie odnowienia (`hub:renewals`) i usługa jest „wygasa wkrótce”.
     'renewal_days' => (int) env('HUB_RENEWAL_DAYS', 30),
 
