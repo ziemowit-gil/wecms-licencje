@@ -10,6 +10,7 @@
                     <button type="submit" class="btn">Zaloguj do panelu CMS<span class="sr-only"> (otwiera nową kartę)</span></button>
                 </form>
             @endif
+            <a class="btn secondary" href="{{ route('sites.summary', $site) }}" target="_blank" rel="noopener">Zestawienie<span class="sr-only"> (nowa karta)</span></a>
             <a class="btn secondary" href="{{ route('sites.edit', $site) }}">Edytuj dane</a>
             <a class="btn" href="{{ route('orders.create', ['site' => $site->id]) }}">Nowa płatność</a>
         </div>
@@ -87,6 +88,30 @@
         @endif
     </div>
 
+    <section class="card" aria-labelledby="demo-h" style="margin-top:1rem">
+        <h2 id="demo-h" style="margin-top:0">Wersja demo</h2>
+        <p class="muted">Zamiast okienka HTTP Basic odwiedzający widzi stronę „To jest wersja demo” i wpisuje login i hasło.
+            Po zapisie CMS pobiera zmianę od razu (albo przy najbliższej synchronizacji).</p>
+        @if ($site->demo_login)
+            <dl class="details">
+                <dt>Stan</dt><dd>{{ $site->demo_enabled ? 'włączona' : 'wyłączona' }}@if (isset($site->last_report['demo_gate'])) <span class="muted">(CMS: {{ $site->last_report['demo_gate'] ? 'strona logowania działa' : 'bez logowania' }})</span>@endif</dd>
+                <dt>Login</dt><dd><code>{{ $site->demo_login }}</code></dd>
+                <dt>Hasło</dt><dd><span data-mask aria-hidden="true">••••••••</span><code data-secret hidden>{{ $site->demo_password }}</code>
+                    <button type="button" class="link-btn" data-reveal aria-pressed="false" style="margin-left:.5rem">Pokaż hasło</button></dd>
+            </dl>
+        @endif
+        <form method="post" action="{{ route('sites.demo', $site) }}" novalidate>
+            @csrf
+            <ul class="checks"><li><input type="checkbox" id="demo_enabled" name="demo_enabled" value="1" @checked(old('demo_enabled', $site->demo_login ? $site->demo_enabled : true))><label for="demo_enabled">Wymagaj logowania do wersji demo</label></li></ul>
+            <div class="two-col">
+                @include('partials.field', ['name' => 'demo_login', 'label' => 'Login', 'required' => true, 'value' => $site->demo_login, 'autocomplete' => 'off'])
+                @include('partials.field', ['name' => 'demo_password', 'label' => $site->demo_login ? 'Nowe hasło' : 'Hasło', 'required' => ! $site->demo_login, 'autocomplete' => 'new-password',
+                    'hint' => $site->demo_login ? 'Puste = bez zmiany. Co najmniej 6 znaków.' : 'Co najmniej 6 znaków.'])
+            </div>
+            <button type="submit" class="btn">Zapisz dane wersji demo</button>
+        </form>
+    </section>
+
     <h2>Usługi i licencje</h2>
     @if ($site->subscriptions->isEmpty())
         <p class="muted">Witryna nie ma jeszcze usług.</p>
@@ -147,3 +172,17 @@
         </form>
     @endif
 @endsection
+
+@push('scripts')
+<script>
+document.querySelectorAll('[data-reveal]').forEach(function (button) {
+    button.addEventListener('click', function () {
+        var dd = button.closest('dd'), shown = button.getAttribute('aria-pressed') === 'true';
+        dd.querySelector('[data-secret]').hidden = shown;
+        dd.querySelector('[data-mask]').hidden = ! shown;
+        button.setAttribute('aria-pressed', shown ? 'false' : 'true');
+        button.textContent = shown ? 'Pokaż hasło' : 'Ukryj hasło';
+    });
+});
+</script>
+@endpush

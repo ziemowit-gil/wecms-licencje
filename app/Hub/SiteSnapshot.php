@@ -77,6 +77,8 @@ final class SiteSnapshot
             'module_keys' => $moduleKeys,
             // Funkcje włączane w panelu przy witrynie (nie z cennika): BIP podmiotu.
             'features' => ['bip' => (bool) $site->bip_enabled],
+            // Wersja demo: strona z loginem i hasłem w CMS (zamiast HTTP Basic); brak klucza = dane z .env CMS.
+            'demo' => $site->demoForCms(),
             'contact_email' => config('hub.contact_email') ?: null,
             'synced_at' => now()->toIso8601String(),
         ];

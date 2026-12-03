@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Hub\SiteHealth;
+use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -17,11 +19,11 @@ class Site extends Model
 
     protected $fillable = ['customer_id', 'name', 'domain', 'hosting', 'server', 'path', 'branch', 'notes', 'bip_enabled'];
 
-    protected $hidden = ['api_token_hash'];
+    protected $hidden = ['api_token_hash', 'demo_password', 'demo_password_hash'];
 
     protected function casts(): array
     {
-        return ['bip_enabled' => 'boolean', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
+        return ['bip_enabled' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -56,7 +58,33 @@ class Site extends Model
     /** Problemy instalacji do pokazania na pulpicie (wersja, PHP, kontakt, HTTP, SSL). */
     public function issues(): array
     {
-        return \App\Hub\SiteHealth::issues($this);
+        return SiteHealth::issues($this);
+    }
+
+    /** Ustawia dane wejścia do wersji demo (hasło: zaszyfrowane + skrót bcrypt dla CMS). */
+    public function setDemoAccess(bool $enabled, ?string $login, ?string $password): void
+    {
+        $this->demo_enabled = $enabled;
+        $this->demo_login = $login !== null && $login !== '' ? $login : $this->demo_login;
+        if ($password !== null && $password !== '') {
+            $this->demo_password = $password;
+            $this->demo_password_hash = password_hash($password, PASSWORD_BCRYPT);
+        }
+        $this->save();
+    }
+
+    /** Wersja demo w CMS: null = usługa nic nie ustawia (CMS bierze dane z .env). */
+    public function demoForCms(): ?array
+    {
+        if (! $this->demo_login) {
+            return null;
+        }
+
+        return [
+            'enabled' => $this->demo_enabled && $this->demo_password_hash !== null,
+            'login' => $this->demo_login,
+            'password_hash' => $this->demo_password_hash,
+        ];
     }
 
     public function hostingLabel(): string
@@ -81,7 +109,7 @@ class Site extends Model
             'no_token' => 'Bez tokenu',
             'never' => 'Jeszcze się nie połączyła',
             'connected' => 'Połączona',
-            'stale' => 'Brak kontaktu od '.$this->last_seen_at?->diffForHumans(syntax: \Carbon\CarbonInterface::DIFF_ABSOLUTE),
+            'stale' => 'Brak kontaktu od '.$this->last_seen_at?->diffForHumans(syntax: CarbonInterface::DIFF_ABSOLUTE),
         ][$this->connectionState()];
     }
 }

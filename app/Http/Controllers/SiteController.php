@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Hub\AdminLogin;
+use App\Hub\SiteHealth;
 use App\Licensing\LicenseIssuer;
 use App\Models\Activity;
 use App\Models\Customer;
@@ -10,6 +11,7 @@ use App\Models\Order;
 use App\Models\Product;
 use App\Models\Site;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\Rule;
 
 class SiteController extends Controller
@@ -91,7 +93,7 @@ class SiteController extends Controller
 
     public function check(Site $site)
     {
-        \App\Hub\SiteHealth::check($site);
+        SiteHealth::check($site);
 
         return redirect()->route('sites.show', $site)->with('status', 'Sprawdzono witrynę '.$site->domain.'.');
     }
@@ -107,6 +109,49 @@ class SiteController extends Controller
         Activity::log("Logowanie do panelu CMS {$site->domain} jako administrator.", site: $site);
 
         return redirect()->away($url);
+    }
+
+    /** Dane wejścia do wersji demo (strona z loginem i hasłem w CMS). Po zapisie CMS synchronizuje się od razu. */
+    public function demo(Request $request, Site $site)
+    {
+        $data = $request->validate([
+            'demo_login' => ['required', 'string', 'max:100', 'regex:/^[^\s:]+$/'],
+            'demo_password' => [$site->demo_password_hash ? 'nullable' : 'required', 'string', 'min:6', 'max:100'],
+        ], [], ['demo_login' => 'login', 'demo_password' => 'hasło']);
+        $site->setDemoAccess($request->boolean('demo_enabled'), $data['demo_login'], $data['demo_password'] ?? null);
+        Activity::log("Wersja demo {$site->domain}: ".($site->demo_enabled ? 'włączona' : 'wyłączona').", login {$site->demo_login}.", site: $site);
+
+        return redirect()->route('sites.show', $site)->with('status', 'Zapisano dane wersji demo. '.self::pingCms($site));
+    }
+
+    /** Zestawienie ustawień witryny, modułów i usług (z cenami albo bez, z danymi wersji demo albo bez). */
+    public function summary(Request $request, Site $site)
+    {
+        $site->load(['customer', 'subscriptions.product']);
+
+        return view('sites.summary', [
+            'site' => $site,
+            'prices' => $request->boolean('ceny', true),
+            'access' => $request->boolean('dostep', true),
+        ]);
+    }
+
+    /** Prosi CMS o natychmiastową synchronizację (podpisany, jednorazowy link). */
+    private static function pingCms(Site $site): string
+    {
+        if (! $site->api_token_hash || ! $site->last_seen_at) {
+            return 'CMS pobierze zmianę przy najbliższej synchronizacji.';
+        }
+        try {
+            $response = Http::timeout(15)->acceptJson()->get(AdminLogin::syncUrl($site));
+            if ($response->successful() && $response->json('ok')) {
+                return 'CMS pobrał zmianę.';
+            }
+
+            return 'CMS nie odpowiedział (HTTP '.$response->status().') — zmiana dotrze przy najbliższej synchronizacji.';
+        } catch (\Throwable) {
+            return 'Brak połączenia z CMS — zmiana dotrze przy najbliższej synchronizacji.';
+        }
     }
 
     private function validated(Request $request, ?Site $site = null): array

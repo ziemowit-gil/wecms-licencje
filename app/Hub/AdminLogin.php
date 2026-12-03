@@ -35,6 +35,23 @@ final class AdminLogin
         return $base.'/wecms-hub/sso?t='.self::sign($payload, $site->api_token_hash);
     }
 
+    /** Jednorazowy sygnał „zsynchronizuj się teraz” dla CMS (np. po zmianie danych wersji demo). */
+    public static function syncUrl(Site $site): string
+    {
+        if (! $site->api_token_hash) {
+            throw new RuntimeException('Witryna nie ma tokenu API.');
+        }
+        $base = self::baseUrl($site);
+        $payload = [
+            'aud' => strtolower((string) parse_url($base, PHP_URL_HOST)),
+            'exp' => now()->addSeconds(self::TTL)->getTimestamp(),
+            'nonce' => Str::random(32),
+            'act' => 'sync',
+        ];
+
+        return $base.'/wecms-hub/sync-now?t='.self::sign($payload, $site->api_token_hash);
+    }
+
     public static function sign(array $payload, string $secret): string
     {
         $body = self::b64(json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES));

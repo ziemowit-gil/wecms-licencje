@@ -2,9 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\Controller;
 use App\Hub\OrderService;
 use App\Hub\SiteSnapshot;
-use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Product;
 use App\Models\Site;
@@ -25,7 +25,7 @@ class SiteApiController extends Controller
         $site = $this->site($request);
 
         $report = $request->validate(['report' => ['nullable', 'array']])['report'] ?? [];
-        $report = collect($report)->only(['app_url', 'cms_version', 'edition', 'edition_reason', 'modules', 'template', 'php', 'laravel', 'branch'])
+        $report = collect($report)->only(['app_url', 'cms_version', 'edition', 'edition_reason', 'modules', 'module_names', 'template', 'site_name', 'demo_gate', 'php', 'laravel', 'branch'])
             ->map(fn ($v) => is_array($v) ? array_slice(array_map('strval', $v), 0, 100) : mb_substr((string) $v, 0, 255))
             ->all();
 
