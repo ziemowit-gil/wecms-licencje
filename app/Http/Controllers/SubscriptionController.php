@@ -9,6 +9,7 @@ use App\Models\Product;
 use App\Models\Site;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /** Usługi witryny dodawane ręcznie (np. licencja przyznana w umowie, bez płatności przez usługę). */
 class SubscriptionController extends Controller
@@ -56,17 +57,23 @@ class SubscriptionController extends Controller
             'starts_on' => ['required', 'date'],
             'expires_on' => ['nullable', 'date', 'after_or_equal:starts_on'],
             'price' => ['nullable', 'regex:/^\d[\d\s]*([.,]\d{1,2})?$/'],
+            'price_kind' => ['nullable', Rule::in(['net', 'gross'])],
             'notes' => ['nullable', 'string', 'max:255'],
         ], ['price.regex' => 'Podaj kwotę, np. 1200 albo 1200,50.']);
+
+        $product = $sub ? $sub->product : Product::find($data['product_id']);
+        $price = Money::parse($data['price'] ?? null);
+        // Cenę indywidualną można wpisać netto albo brutto; w bazie zawsze netto (VAT ze stawki produktu).
+        $data['price_net'] = $price !== null && ($data['price_kind'] ?? 'net') === 'gross'
+            ? Product::netFromGross($price, (int) $product->vat_rate)
+            : $price;
+        unset($data['price'], $data['price_kind']);
 
         if ($sub) {
             unset($data['product_id']);
         } elseif (Product::find($data['product_id'])?->isRecurring() && empty($data['expires_on'])) {
             $data['expires_on'] = \Carbon\Carbon::parse($data['starts_on'])->addMonthsNoOverflow(Product::find($data['product_id'])->periodMonths())->toDateString();
         }
-        $data['price_net'] = Money::parse($data['price'] ?? null);
-        unset($data['price']);
-
         return $data;
     }
 }

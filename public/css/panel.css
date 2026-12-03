@@ -200,3 +200,5 @@ fieldset.field { border: 0; padding: 0; margin-left: 0; margin-right: 0; min-wid
 .bulk-bar { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; padding: .5rem .75rem; background: #fff; border: 1px solid var(--line); border-bottom: 0; }
 .bulk-bar select { width: auto; max-width: 16rem; }
 .bulk-count { font-size: .875rem; color: var(--muted); margin-right: auto; }
+.inline-checks { display: flex; gap: 1.25rem; margin: 0 0 .4rem; }
+.price-input input[name=price] { max-width: 14rem; }

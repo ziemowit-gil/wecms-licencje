@@ -228,11 +228,19 @@
         <summary><strong>Dodaj usługę bez płatności</strong> (np. licencja z umowy, okres próbny)</summary>
         <form method="post" action="{{ route('subscriptions.store', $site) }}" novalidate style="margin-top:1rem">
             @csrf
-            @include('partials.field', ['name' => 'product_id', 'label' => 'Usługa', 'type' => 'select', 'required' => true,
-                'options' => $products->mapWithKeys(fn ($p) => [$p->id => $p->name.' ('.($p->price_net === null ? $p->priceLabel() : \App\Hub\Money::format($p->price_net).' netto / '.\App\Hub\Money::format($p->priceGross()).' brutto'.($p->period === 'once' ? '' : ' / '.$p->periodLabel())).')']), 'placeholder' => '— wybierz —'])
+            <div class="field">
+                <label for="f-product_id">Usługa <span aria-hidden="true">*</span></label>
+                <select id="f-product_id" name="product_id" required @error('product_id') aria-invalid="true" aria-describedby="f-product_id-error" @enderror>
+                    <option value="">— wybierz —</option>
+                    @foreach ($products as $p)
+                        <option value="{{ $p->id }}" data-vat="{{ $p->vat_rate }}" @selected((string) old('product_id') === (string) $p->id)>{{ $p->name }} ({{ $p->price_net === null ? $p->priceLabel() : \App\Hub\Money::format($p->price_net).' netto / '.\App\Hub\Money::format($p->priceGross()).' brutto'.($p->period === 'once' ? '' : ' / '.$p->periodLabel()) }})</option>
+                    @endforeach
+                </select>
+                @error('product_id')<span id="f-product_id-error" class="error-text">{{ $message }}</span>@enderror
+            </div>
             @include('partials.field', ['name' => 'starts_on', 'label' => 'Od', 'type' => 'date', 'required' => true, 'value' => today()->toDateString()])
             @include('partials.field', ['name' => 'expires_on', 'label' => 'Do', 'type' => 'date', 'hint' => 'Puste = okres z cennika (rok / miesiąc); dla jednorazowych bezterminowo.'])
-            @include('partials.field', ['name' => 'price', 'label' => 'Cena indywidualna netto (zł)', 'hint' => 'Puste = cena z cennika. Używana przy odnowieniach.'])
+            @include('partials.price-input', ['label' => 'Cena indywidualna (zł)', 'vatFrom' => 'f-product_id', 'hint' => 'Puste = cena z cennika. Używana przy odnowieniach.'])
             @include('partials.field', ['name' => 'notes', 'label' => 'Notatka'])
             <button type="submit" class="btn">Dodaj usługę</button>
         </form>
