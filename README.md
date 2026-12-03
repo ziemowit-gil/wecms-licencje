@@ -33,6 +33,19 @@ wydaje tylko administrator). Pułapka na boty i limit 5 prób na 10 minut.
 `sha256(token witryny)` (usługa zna tylko skrót, CMS liczy go z tokenu). CMS sprawdza podpis, host, termin
 i jednorazowość, loguje administratora o tym samym e-mailu co osoba w usłudze, inaczej pierwszego aktywnego.
 
+**Stan instalacji:** `hub:check-sites` (co godzinę) sprawdza stronę z zewnątrz (kod HTTP, czas, certyfikat SSL);
+razem z raportem CMS (wersja weCMS, PHP, ostatni kontakt) daje listę „Wymaga uwagi” na pulpicie i kolumnę „Stan”
+w witrynach. `HUB_LATEST_CMS_VERSION` (puste = najwyższa zgłoszona), `HUB_MIN_PHP`, `HUB_SSL_WARN_DAYS`.
+
+**Faktury:** proforma i faktura jako dokument do druku/PDF pod `/platnosc/{token}/dokument/proforma|faktura`.
+Po opłaceniu faktura wystawia się sama (`HUB_INVOICES_AUTO`): lokalnie z numerem `FV/n/rok` (dane sprzedawcy
+`HUB_SELLER_NAME`, `HUB_SELLER_ADDRESS`, `HUB_SELLER_NIP`, `HUB_SELLER_PLACE`, `HUB_SELLER_VAT_NOTE`) albo w Fakturowni
+(`FAKTUROWNIA_DOMAIN`, `FAKTUROWNIA_API_TOKEN`; KSeF konfiguruje się w Fakturowni). Adres nabywcy: pole „Adres” klienta.
+
+**Helpdesk:** `hub:helpdesk-sync` (co 15 min) czyta z FreeScout/FeerCrm `GET /klienci-api/hub/klienci`
+(`HUB_HELPDESK_URL`, `HUB_HELPDESK_TOKEN` = `FEERCRM_HUB_TOKEN` w FreeScout). Klient łączy się po numerze (K-01),
+NIP, e-mailu albo domenie witryny; na karcie klienta otwarte zgłoszenia, na pulpicie ich liczba.
+
 ## Klucze weCMS
 
 ## Jak to działa
