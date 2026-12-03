@@ -21,8 +21,17 @@ API: `POST /api/v1/sites/sync`, `POST /api/v1/orders` (Bearer token witryny),
 
 Konfiguracja (`.env`): `HUB_BANK_RECIPIENT`, `HUB_BANK_ACCOUNT`, `HUB_BANK_ADDRESS`, `HUB_CONTACT_EMAIL`,
 `HUB_NOTIFY_CUSTOMERS`, `HUB_RENEWAL_DAYS`, `HUB_PAYMENT_DAYS`, `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_CRC`,
-`P24_API_KEY`, `P24_SANDBOX`. Usługa może działać pod dowolną domeną na naszym serwerze — wtedy zmień
+`P24_API_KEY`, `P24_SANDBOX`, `HUB_PUBLIC_TOKENS` (domyślnie włączona strona `/darmowy-token`). Usługa może działać pod dowolną domeną na naszym serwerze — wtedy zmień
 `APP_URL` i `WECMS_HUB_URL` w instalacjach.
+
+**Wersja bezpłatna:** publiczna strona `/darmowy-token` — organizacja podaje nazwę, e-mail i domenę, dostaje
+token witryny (hosting „u klienta”, notatka „Wersja bezpłatna”). Domena już w rejestrze = odmowa (nowy token
+wydaje tylko administrator). Pułapka na boty i limit 5 prób na 10 minut.
+
+**Logowanie do panelu CMS:** na stronie witryny przycisk „Zaloguj do panelu CMS”. Usługa tworzy link
+`https://<domena>/wecms-hub/sso?t=…` ważny 60 s: `base64url(json).base64url(hmac_sha256)`, kluczem HMAC jest
+`sha256(token witryny)` (usługa zna tylko skrót, CMS liczy go z tokenu). CMS sprawdza podpis, host, termin
+i jednorazowość, loguje administratora o tym samym e-mailu co osoba w usłudze, inaczej pierwszego aktywnego.
 
 ## Klucze weCMS
 
