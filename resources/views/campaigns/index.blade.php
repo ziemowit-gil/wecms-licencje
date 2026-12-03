@@ -3,12 +3,11 @@
 @section('content')
     <div class="page-head">
         <h1>Korespondencja</h1>
-        <a class="btn" href="{{ route('customers.index') }}">Nowa wysyłka z listy klientów</a>
+        <a class="btn secondary" href="{{ route('customers.index') }}">Nowa wysyłka</a>
     </div>
-    <p class="muted">Masowe wysyłki z panelu. Klientów wybierasz filtrami albo zaznaczasz na liście klientów.</p>
 
     @if ($campaigns->isEmpty())
-        <p class="muted">Nie było jeszcze żadnej wysyłki.</p>
+        <p class="muted">Brak wysyłek. Nową zaczynasz na liście klientów.</p>
     @else
         <div class="table-wrap">
             <table>

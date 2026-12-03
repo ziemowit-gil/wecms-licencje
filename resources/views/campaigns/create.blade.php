@@ -2,12 +2,12 @@
 @section('title', 'Podgląd wysyłki — '.$template->name)
 @section('content')
     <p><a href="{{ route('customers.index', $filter->values) }}">← Klienci</a></p>
-    <h1>Podgląd wysyłki: {{ $template->name }}</h1>
+    <h1>Wysyłka: {{ $template->name }}</h1>
 
     @unless ($mailConfigured)
         <div class="alert error" role="alert">
-            Poczta panelu nie jest skonfigurowana (MAIL_MAILER={{ config('mail.default') }}). Maile trafią tylko do dziennika serwera, klienci ich nie dostaną.
-            Ustaw MAIL_MAILER, MAIL_HOST, MAIL_PORT, MAIL_USERNAME, MAIL_PASSWORD i MAIL_FROM_ADDRESS w .env.
+            Poczta panelu nie jest skonfigurowana (MAIL_MAILER={{ config('mail.default') }}): maile trafią tylko do dziennika serwera.
+            Ustaw MAIL_* w .env.
         </div>
     @endunless
 
@@ -28,7 +28,7 @@
                 <dt>Do</dt><dd>{{ $first['email'] }}</dd>
                 <dt>Temat</dt><dd>{{ $first['mail']['subject'] }}</dd>
             </dl>
-            <div class="mail-preview" aria-label="Treść maila">{!! $first['mail']['html'] !!}</div>
+            <div class="mail-preview" role="region" aria-label="Treść maila">{!! $first['mail']['html'] !!}</div>
         </div>
 
         <form method="post" action="{{ route('campaigns.store') }}" class="card" style="margin-bottom:1.5rem">
@@ -45,7 +45,7 @@
                 <li>
                     <input type="checkbox" id="with_footer" name="with_footer" value="1" aria-describedby="with_footer-hint">
                     <label for="with_footer">Dodaj stopkę „wiadomość wysłana automatycznie”</label>
-                    <span id="with_footer-hint" class="hint">Domyślnie bez stopki: to mail wysłany przez człowieka i podpisany, klient może na niego odpowiedzieć (odpowiedź trafi na adres {{ auth()->user()->email }}).</span>
+                    <span id="with_footer-hint" class="hint">Odpowiedzi klientów trafią na {{ auth()->user()->email }}.</span>
                 </li>
                 <li>
                     <input type="checkbox" id="confirm" name="confirm" value="1" required @error('confirm') aria-invalid="true" aria-describedby="confirm-error" @enderror>
@@ -54,10 +54,10 @@
                 </li>
             </ul>
             <button type="submit" class="btn">Wyślij {{ $toSend->count() }} {{ $toSend->count() === 1 ? 'mail' : 'maili' }}</button>
-            <p class="hint">Pierwsza partia ({{ config('hub.campaign_batch') }}) wyjdzie od razu, kolejne co minutę.</p>
+            <p class="hint">Po {{ config('hub.campaign_batch') }} maili co minutę.</p>
         </form>
     @else
-        <div class="alert error" role="alert">Nie ma do kogo wysłać — wszyscy odbiorcy zostali pominięci.</div>
+        <div class="alert error" role="alert">Nie ma do kogo wysłać: wszyscy odbiorcy są pominięci.</div>
     @endif
 
     @if ($toSend->isNotEmpty())

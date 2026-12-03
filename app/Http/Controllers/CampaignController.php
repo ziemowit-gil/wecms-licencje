@@ -65,7 +65,7 @@ class CampaignController extends Controller
                 ->with('error', "Liczba odbiorców zmieniła się (teraz {$toSend}). Sprawdź podgląd jeszcze raz.");
         }
         if ($toSend === 0) {
-            return back()->with('error', 'Nie ma do kogo wysłać — wszyscy odbiorcy zostali pominięci.');
+            return back()->with('error', 'Nie ma do kogo wysłać: wszyscy odbiorcy są pominięci.');
         }
 
         $campaign = Campaigns::create($template, $plan, $filter, $scope, $perSite, $request->boolean('with_footer'), $request->user());

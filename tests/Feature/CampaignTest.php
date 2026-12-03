@@ -75,7 +75,7 @@ class CampaignTest extends TestCase
         $this->assertSame([], $names(['edition' => 'unknown']));
         $this->get(route('sites.show', $c->sites()->first()))->assertOk()->assertSee('Pełna na stałe')->assertDontSee('Nowa płatność');
 
-        $this->get(route('customers.index'))->assertSee('Do zaznaczonych')->assertSee('Do wszystkich z filtra (3)');
+        $this->get(route('customers.index'))->assertSee('Wyślij do zaznaczonych')->assertSee('Wyślij do wszystkich z filtra (3)');
     }
 
     public function test_mass_mail_preview_confirm_and_send(): void
