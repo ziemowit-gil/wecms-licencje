@@ -4,8 +4,18 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\CustomerController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\LicenseController;
+use App\Http\Controllers\OrderController;
+use App\Http\Controllers\PaymentPageController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\SiteController;
+use App\Http\Controllers\SubscriptionController;
 use App\Http\Controllers\SettingsController;
 use Illuminate\Support\Facades\Route;
+
+// Publiczna strona płatności (link z CMS / e-maila) — token zamówienia zamiast logowania.
+Route::get('platnosc/{token}', [PaymentPageController::class, 'show'])->where('token', '[A-Za-z0-9]{40}')->name('pay.show');
+Route::post('platnosc/{token}/online', [PaymentPageController::class, 'online'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:10,1')->name('pay.online');
+Route::get('platnosc/{token}/powrot', [PaymentPageController::class, 'returned'])->where('token', '[A-Za-z0-9]{40}')->name('pay.return');
 
 Route::middleware('guest')->group(function () {
     Route::get('logowanie', [AuthController::class, 'show'])->name('login');
@@ -29,6 +39,28 @@ Route::middleware('auth')->group(function () {
     Route::post('licencje/{license}/nowy-klucz', [LicenseController::class, 'renew'])->name('licenses.renew');
     Route::post('licencje/{license}/uniewaznij', [LicenseController::class, 'revoke'])->name('licenses.revoke');
     Route::get('licencje/{license}/pobierz', [LicenseController::class, 'download'])->name('licenses.download');
+
+    Route::resource('witryny', SiteController::class)
+        ->parameters(['witryny' => 'site'])
+        ->names('sites');
+    Route::post('witryny/{site}/token', [SiteController::class, 'token'])->name('sites.token');
+    Route::post('witryny/{site}/uslugi', [SubscriptionController::class, 'store'])->name('subscriptions.store');
+    Route::get('uslugi/{subscription}/edytuj', [SubscriptionController::class, 'edit'])->name('subscriptions.edit');
+    Route::put('uslugi/{subscription}', [SubscriptionController::class, 'update'])->name('subscriptions.update');
+    Route::post('uslugi/{subscription}/zakoncz', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+
+    Route::get('platnosci', [OrderController::class, 'index'])->name('orders.index');
+    Route::get('platnosci/nowa', [OrderController::class, 'create'])->name('orders.create');
+    Route::post('platnosci', [OrderController::class, 'store'])->name('orders.store');
+    Route::get('platnosci/{order}', [OrderController::class, 'show'])->name('orders.show');
+    Route::post('platnosci/{order}/oplacone', [OrderController::class, 'pay'])->name('orders.pay');
+    Route::post('platnosci/{order}/faktura', [OrderController::class, 'invoice'])->name('orders.invoice');
+    Route::post('platnosci/{order}/anuluj', [OrderController::class, 'cancel'])->name('orders.cancel');
+
+    Route::resource('cennik', ProductController::class)
+        ->only(['index', 'create', 'store', 'edit', 'update'])
+        ->parameters(['cennik' => 'product'])
+        ->names('products');
 
     Route::get('ustawienia', SettingsController::class)->name('settings');
 });

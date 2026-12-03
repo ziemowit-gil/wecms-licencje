@@ -3,7 +3,10 @@
 @section('content')
     <div class="page-head">
         <h1>Pulpit</h1>
-        <a class="btn" href="{{ route('licenses.create') }}">Wystaw licencję</a>
+        <div class="actions">
+            <a class="btn secondary" href="{{ route('licenses.create') }}">Wystaw klucz weCMS</a>
+            <a class="btn" href="{{ route('sites.create') }}">Dodaj witrynę</a>
+        </div>
     </div>
 
     @unless ($signerReady)
@@ -14,6 +17,13 @@
     @endunless
 
     <h2 class="sr-only">Podsumowanie</h2>
+    <div class="grid" style="margin-bottom:1rem">
+        <a class="stat" href="{{ route('sites.index') }}"><span class="num">{{ $sites }}</span><span class="label">Witryny ({{ $ownHosting }} u nas)</span></a>
+        <a class="stat" href="{{ route('orders.index', ['status' => 'pending']) }}"><span class="num">{{ $pendingOrders->count() }}</span><span class="label">Płatności do zapłaty</span></a>
+        <a class="stat" href="{{ route('orders.index', ['status' => 'pending']) }}"><span class="num" style="font-size:1.4rem">{{ \App\Hub\Money::format((int) $pendingOrders->sum('total_gross')) }}</span><span class="label">Do zapłaty brutto</span></a>
+        <a class="stat" href="{{ route('sites.index') }}"><span class="num">{{ $expiringSubs->count() }}</span><span class="label">Usługi do odnowienia</span></a>
+    </div>
+    <h2>Klucze weCMS</h2>
     <div class="grid">
         @foreach (\App\Models\License::STATUSES as $key => $label)
             <a class="stat" href="{{ route('licenses.index', ['status' => $key]) }}">
@@ -27,7 +37,35 @@
         </a>
     </div>
 
-    <h2>Wygasają w ciągu {{ config('licensing.expiring_days') }} dni</h2>
+    <h2>Usługi kończące się w ciągu {{ config('hub.renewal_days') }} dni</h2>
+    @if ($expiringSubs->isEmpty())
+        <p class="muted">Żadna usługa nie kończy się w najbliższym czasie.</p>
+    @else
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Witryna</th><th scope="col">Usługa</th><th scope="col">Do</th><th scope="col">Stan</th></tr></thead>
+                <tbody>
+                    @foreach ($expiringSubs as $sub)
+                        <tr><td><a href="{{ route('sites.show', $sub->site) }}">{{ $sub->site->domain }}</a></td><td>{{ $sub->product->name }}</td><td>{{ $sub->expires_on->format('d.m.Y') }}</td><td><span class="status status-{{ $sub->status() }}">{{ $sub->statusLabel() }}</span></td></tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
+    <h2>Płatności do zapłaty</h2>
+    @include('orders.table', ['orders' => $pendingOrders, 'showSite' => true])
+
+    @if ($staleSites->isNotEmpty())
+        <h2>Witryny bez kontaktu od 3 dni</h2>
+        <ul>
+            @foreach ($staleSites as $site)
+                <li><a href="{{ route('sites.show', $site) }}">{{ $site->domain }}</a> — {{ $site->connectionLabel() }}</li>
+            @endforeach
+        </ul>
+    @endif
+
+    <h2>Klucze weCMS wygasające w ciągu {{ config('licensing.expiring_days') }} dni</h2>
     @if ($expiring->isEmpty())
         <p class="muted">Żadna licencja nie wygasa w najbliższym czasie.</p>
     @else

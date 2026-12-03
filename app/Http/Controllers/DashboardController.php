@@ -6,6 +6,9 @@ use App\Licensing\LicenseSigner;
 use App\Models\Activity;
 use App\Models\Customer;
 use App\Models\License;
+use App\Models\Order;
+use App\Models\Site;
+use App\Models\Subscription;
 
 class DashboardController extends Controller
 {
@@ -20,6 +23,11 @@ class DashboardController extends Controller
             'expiring' => License::inStatus('expiring')->with('customer')->orderBy('expires_on')->get(),
             'activities' => Activity::with('user', 'license')->latest('id')->limit(15)->get(),
             'signerReady' => $signer->configured(),
+            'sites' => Site::count(),
+            'ownHosting' => Site::where('hosting', 'own')->count(),
+            'pendingOrders' => Order::pending()->with('customer', 'site')->orderBy('due_on')->get(),
+            'expiringSubs' => Subscription::expiringWithin((int) config('hub.renewal_days'))->with('site', 'product')->orderBy('expires_on')->get(),
+            'staleSites' => Site::whereNotNull('api_token_hash')->where(fn ($q) => $q->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subDays(3)))->orderBy('name')->get(),
         ]);
     }
 }

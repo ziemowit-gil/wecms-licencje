@@ -13,4 +13,14 @@ class Customer extends Model
     {
         return $this->hasMany(License::class)->latest('issued_on')->latest('id');
     }
+
+    public function sites(): HasMany
+    {
+        return $this->hasMany(Site::class)->orderBy('name');
+    }
+
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class)->latest('id');
+    }
 }

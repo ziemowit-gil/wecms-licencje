@@ -36,6 +36,7 @@ if [ ! -f .env ]; then
     echo "→ .env"
     cp .env.example .env
     sed -i '' -e 's|^APP_ENV=.*|APP_ENV=production|' \
+              -e 's|^APP_NAME=.*|APP_NAME="weCMS: licencje i płatności"|' \
               -e 's|^APP_DEBUG=.*|APP_DEBUG=false|' \
               -e "s|^APP_URL=.*|APP_URL=https://$DOMAIN|" .env
     $PHP artisan key:generate --force
@@ -49,6 +50,10 @@ if [ ! -f storage/app/private/license-private.pem ]; then
     echo "→ klucz do podpisywania licencji"
     $PHP artisan licencje:keypair
 fi
+
+echo "→ cron: harmonogram (odnowienia usług)"
+CRON_LINE="* * * * * cd $APP && $PHP artisan schedule:run >> /dev/null 2>&1"
+( crontab -l 2>/dev/null | grep -Fv "$APP && $PHP artisan schedule:run"; echo "$CRON_LINE" ) | crontab -
 
 $PHP artisan config:cache
 $PHP artisan route:cache

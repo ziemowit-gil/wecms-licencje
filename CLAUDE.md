@@ -1,4 +1,8 @@
-# Panel licencji weCMS
+# weCMS: licencje i płatności (usługa SaaS)
+
+Witryny (hosting own/s89 albo client), cennik (`products`), usługi witryn (`subscriptions`, module_key dla modułów z osobną licencją),
+płatności (`orders`/`order_items`, `App\Hub\OrderService::markPaid` przedłuża usługi i wystawia klucz WCMS), API dla modułu
+CMS `wecms_hub` (feer-web, gałąź kreatywni): `api/v1/sites/sync`, `api/v1/orders`, `api/v1/modules/{m}/check`. Kwoty w groszach.
 
 Laravel 13, SQLite, bez kroku budowania front-endu (CSS w `public/css/panel.css`).
 Docelowo: https://cmslicense.feer.org.pl (hosting z `php84`).

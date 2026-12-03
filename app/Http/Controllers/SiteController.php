@@ -1,0 +1,109 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Licensing\LicenseIssuer;
+use App\Models\Activity;
+use App\Models\Customer;
+use App\Models\Order;
+use App\Models\Product;
+use App\Models\Site;
+use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+
+class SiteController extends Controller
+{
+    public function index(Request $request)
+    {
+        $search = trim((string) $request->query('q'));
+        $hosting = $request->query('hosting');
+
+        return view('sites.index', [
+            'search' => $search,
+            'hosting' => $hosting,
+            'sites' => Site::with('customer')->withCount(['subscriptions' => fn ($q) => $q->whereNull('cancelled_at')])
+                ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
+                    ->where('name', 'like', "%{$search}%")->orWhere('domain', 'like', "%{$search}%")))
+                ->when(array_key_exists((string) $hosting, Site::HOSTING), fn ($q) => $q->where('hosting', $hosting))
+                ->orderBy('name')->paginate(25)->withQueryString(),
+        ]);
+    }
+
+    public function create(Request $request)
+    {
+        return view('sites.form', [
+            'site' => new Site(['customer_id' => $request->integer('customer') ?: null, 'hosting' => 'own', 'server' => 's89']),
+            'customers' => Customer::orderBy('name')->pluck('name', 'id'),
+        ]);
+    }
+
+    public function store(Request $request)
+    {
+        $site = Site::create($this->validated($request));
+        Activity::log("Dodano witrynę {$site->domain}.", site: $site);
+
+        return redirect()->route('sites.show', $site)->with('status', 'Witryna dodana. Wygeneruj token, żeby połączyć z nią CMS.');
+    }
+
+    public function show(Site $site)
+    {
+        $site->load(['customer', 'subscriptions' => fn ($q) => $q->with('product', 'license')->orderBy('cancelled_at')->orderBy('expires_on')]);
+
+        return view('sites.show', [
+            'site' => $site,
+            'orders' => Order::where('site_id', $site->id)->latest('id')->limit(20)->get(),
+            'products' => Product::where('active', true)->orderBy('sort')->get(),
+            'newToken' => session('new_token'),
+        ]);
+    }
+
+    public function edit(Site $site)
+    {
+        return view('sites.form', ['site' => $site, 'customers' => Customer::orderBy('name')->pluck('name', 'id')]);
+    }
+
+    public function update(Request $request, Site $site)
+    {
+        $site->update($this->validated($request, $site));
+        Activity::log("Zmieniono dane witryny {$site->domain}.", site: $site);
+
+        return redirect()->route('sites.show', $site)->with('status', 'Zapisano zmiany.');
+    }
+
+    public function destroy(Site $site)
+    {
+        if ($site->subscriptions()->exists() || $site->orders()->exists()) {
+            return back()->with('error', 'Nie można usunąć witryny, która ma usługi albo płatności.');
+        }
+        $site->delete();
+
+        return redirect()->route('sites.index')->with('status', 'Witryna usunięta.');
+    }
+
+    public function token(Site $site)
+    {
+        $token = $site->issueToken();
+        Activity::log("Nowy token API dla {$site->domain} (poprzedni przestał działać).", site: $site);
+
+        return redirect()->route('sites.show', $site)->with('new_token', $token);
+    }
+
+    private function validated(Request $request, ?Site $site = null): array
+    {
+        $data = $request->validate([
+            'customer_id' => ['required', 'exists:customers,id'],
+            'name' => ['required', 'string', 'max:255'],
+            'domain' => ['required', 'string', 'max:255'],
+            'hosting' => ['required', Rule::in(array_keys(Site::HOSTING))],
+            'server' => ['nullable', 'string', 'max:50'],
+            'path' => ['nullable', 'string', 'max:255'],
+            'branch' => ['nullable', 'string', 'max:50'],
+            'notes' => ['nullable', 'string', 'max:5000'],
+        ]);
+        $data['domain'] = LicenseIssuer::normalizeDomain($data['domain']);
+        $request->merge(['domain' => $data['domain']]);
+        $request->validate(['domain' => [Rule::unique('sites', 'domain')->ignore($site?->id)]], ['domain.unique' => 'Ta domena jest już w rejestrze witryn.']);
+
+        return $data;
+    }
+}

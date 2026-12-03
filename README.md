@@ -1,7 +1,30 @@
-# Panel licencji weCMS
+# weCMS: licencje i płatności
 
-Zarządzanie kluczami licencyjnymi weCMS: klienci, wystawianie kluczy (wersja darmowa / płatna),
-przedłużanie, unieważnianie, dziennik zmian i API do sprawdzania licencji online.
+Usługa SaaS dla wszystkich instalacji weCMS: klienci, **witryny** (hosting u nas na s89 albo u klienta),
+**cennik** (wersja płatna, licencje modułów, szablony, hosting, usługi), **usługi witryn** z terminami
+i odnowieniami, **płatności** (przelew, opcjonalnie Przelewy24), klucze licencyjne weCMS i API dla CMS.
+
+## Jak CMS łączy się z usługą
+
+1. W panelu: Witryny → Dodaj witrynę → „Wygeneruj token API”.
+2. W CMS (moduł „Licencje i płatności”, System → Licencje i płatności) wklej token — albo
+   `WECMS_HUB_TOKEN=…` w `.env` instalacji.
+3. CMS raz dziennie (i po kliknięciu „Odśwież”) woła `POST /api/v1/sites/sync` z tokenem: wysyła wersję,
+   edycję, aktywne moduły, szablon; dostaje usługi, płatności do zrobienia, cennik, aktualny klucz WCMS
+   (wersja płatna) i klucze modułów (np. Darowizny) — klient niczego nie wkleja ręcznie.
+4. Zakup/odnowienie z CMS: `POST /api/v1/orders` → link do strony płatności `/platnosc/{token}`.
+   Opłacenie (ręcznie w panelu albo powiadomieniem P24) przedłuża usługi i wystawia nowy klucz.
+
+API: `POST /api/v1/sites/sync`, `POST /api/v1/orders` (Bearer token witryny),
+`POST /api/v1/modules/{moduł}/check` (klucz modułu, np. Darowizny), `POST /api/v1/licenses/check` (klucz WCMS),
+`POST /api/v1/p24/notify`. Odnowienia: `php artisan hub:renewals` (codziennie z harmonogramu).
+
+Konfiguracja (`.env`): `HUB_BANK_RECIPIENT`, `HUB_BANK_ACCOUNT`, `HUB_BANK_ADDRESS`, `HUB_CONTACT_EMAIL`,
+`HUB_NOTIFY_CUSTOMERS`, `HUB_RENEWAL_DAYS`, `HUB_PAYMENT_DAYS`, `P24_MERCHANT_ID`, `P24_POS_ID`, `P24_CRC`,
+`P24_API_KEY`, `P24_SANDBOX`. Usługa może działać pod dowolną domeną na naszym serwerze — wtedy zmień
+`APP_URL` i `WECMS_HUB_URL` w instalacjach.
+
+## Klucze weCMS
 
 ## Jak to działa
 

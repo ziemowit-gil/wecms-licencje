@@ -40,7 +40,7 @@ class CustomerController extends Controller
 
     public function show(Customer $customer)
     {
-        return view('customers.show', ['customer' => $customer->load('licenses')]);
+        return view('customers.show', ['customer' => $customer->load('licenses', 'sites', 'orders.site', 'orders.customer')]);
     }
 
     public function edit(Customer $customer)
@@ -58,8 +58,8 @@ class CustomerController extends Controller
 
     public function destroy(Customer $customer)
     {
-        if ($customer->licenses()->exists()) {
-            return back()->with('error', 'Nie można usunąć klienta, który ma licencje.');
+        if ($customer->licenses()->exists() || $customer->sites()->exists()) {
+            return back()->with('error', 'Nie można usunąć klienta, który ma licencje albo witryny.');
         }
 
         $customer->delete();

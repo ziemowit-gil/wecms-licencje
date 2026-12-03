@@ -1,0 +1,113 @@
+@extends('layout')
+@section('title', $site->name)
+@section('content')
+    <div class="page-head">
+        <h1>{{ $site->name }}</h1>
+        <div class="actions">
+            <a class="btn secondary" href="{{ route('sites.edit', $site) }}">Edytuj dane</a>
+            <a class="btn" href="{{ route('orders.create', ['site' => $site->id]) }}">Nowa płatność</a>
+        </div>
+    </div>
+
+    @if ($newToken)
+        <div class="alert ok" role="status">
+            <p>Token API witryny (pokazujemy go tylko raz — skopiuj teraz):</p>
+            <p class="key-box" id="new-token">{{ $newToken }}</p>
+            <p>W CMS: <strong>System → Licencje i płatności → Połącz</strong> i wklej token. Albo w <code>.env</code> instalacji:
+                <code>WECMS_HUB_TOKEN={{ $newToken }}</code>, potem <code>php84 artisan wecms-hub:sync</code>.</p>
+        </div>
+    @endif
+
+    <div class="two-col">
+        <div class="card">
+            <h2 style="margin-top:0">Dane</h2>
+            <dl class="details">
+                <dt>Klient</dt><dd><a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->name }}</a></dd>
+                <dt>Domena</dt><dd><a href="https://{{ $site->domain }}" rel="noopener">{{ $site->domain }}</a></dd>
+                <dt>Hosting</dt><dd>{{ $site->hostingLabel() }}@if ($site->server) — {{ $site->server }}@endif</dd>
+                @if ($site->path)<dt>Katalog</dt><dd><code>{{ $site->path }}</code></dd>@endif
+                @if ($site->branch)<dt>Gałąź</dt><dd>{{ $site->branch }}</dd>@endif
+                @if ($site->notes)<dt>Notatki</dt><dd>{!! nl2br(e($site->notes)) !!}</dd>@endif
+            </dl>
+        </div>
+        <div class="card">
+            <h2 style="margin-top:0">Połączenie z CMS</h2>
+            <p><span class="status status-{{ $site->connectionState() }}">{{ $site->connectionLabel() }}</span>
+                @if ($site->last_seen_at) <span class="muted">— ostatnio {{ $site->last_seen_at->format('d.m.Y H:i') }}</span>@endif</p>
+            @if ($site->last_report)
+                <dl class="details">
+                    @foreach (['cms_version' => 'Wersja CMS', 'edition' => 'Edycja', 'edition_reason' => 'Skąd edycja', 'template' => 'Szablon', 'branch' => 'Gałąź', 'php' => 'PHP'] as $k => $label)
+                        @if (! empty($site->last_report[$k]))<dt>{{ $label }}</dt><dd>{{ $site->last_report[$k] }}</dd>@endif
+                    @endforeach
+                    @if (! empty($site->last_report['modules']))<dt>Aktywne moduły</dt><dd>{{ implode(', ', $site->last_report['modules']) }}</dd>@endif
+                </dl>
+            @endif
+            <form method="post" action="{{ route('sites.token', $site) }}"
+                  @if ($site->api_token_hash) data-confirm="Nowy token unieważni obecny (…{{ $site->token_hint }}). CMS trzeba będzie połączyć ponownie. Kontynuować?" @endif>
+                @csrf
+                <button type="submit" class="btn secondary">{{ $site->api_token_hash ? 'Wygeneruj nowy token' : 'Wygeneruj token API' }}</button>
+                @if ($site->token_hint)<span class="muted">obecny kończy się na …{{ $site->token_hint }}</span>@endif
+            </form>
+        </div>
+    </div>
+
+    <h2>Usługi i licencje</h2>
+    @if ($site->subscriptions->isEmpty())
+        <p class="muted">Witryna nie ma jeszcze usług.</p>
+    @else
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Usługa</th><th scope="col">Od</th><th scope="col">Do</th><th scope="col">Cena</th><th scope="col">Stan</th><th scope="col">Klucz</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
+                <tbody>
+                    @foreach ($site->subscriptions as $sub)
+                        <tr>
+                            <td>{{ $sub->product->name }}<br><span class="muted">{{ $sub->product->typeLabel() }}</span></td>
+                            <td>{{ $sub->starts_on->format('d.m.Y') }}</td>
+                            <td>{{ $sub->expires_on?->format('d.m.Y') ?? 'bezterminowo' }}</td>
+                            <td>{{ $sub->priceLabel() }}</td>
+                            <td><span class="status status-{{ $sub->status() }}">{{ $sub->statusLabel() }}</span></td>
+                            <td>
+                                @if ($sub->module_key)<code>{{ \Illuminate\Support\Str::limit($sub->module_key, 14) }}</code>
+                                @elseif ($sub->license)<a href="{{ route('licenses.show', $sub->license) }}">klucz #{{ $sub->license->id }}</a>
+                                @else — @endif
+                            </td>
+                            <td>
+                                <a href="{{ route('subscriptions.edit', $sub) }}">Zmień<span class="sr-only"> usługę {{ $sub->product->name }}</span></a>
+                                @if (! $sub->cancelled_at)
+                                    <form method="post" action="{{ route('subscriptions.cancel', $sub) }}" class="inline-form"
+                                          data-confirm="Zakończyć usługę „{{ $sub->product->name }}”? Licencja przestanie działać.">
+                                        @csrf <button type="submit" class="link-btn danger">Zakończ<span class="sr-only"> usługę {{ $sub->product->name }}</span></button>
+                                    </form>
+                                @endif
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
+    <details class="card" style="margin-top:1rem">
+        <summary><strong>Dodaj usługę bez płatności</strong> (np. licencja z umowy, okres próbny)</summary>
+        <form method="post" action="{{ route('subscriptions.store', $site) }}" novalidate style="margin-top:1rem">
+            @csrf
+            @include('partials.field', ['name' => 'product_id', 'label' => 'Usługa', 'type' => 'select', 'required' => true,
+                'options' => $products->mapWithKeys(fn ($p) => [$p->id => $p->name.' ('.$p->priceLabel().')']), 'placeholder' => '— wybierz —'])
+            @include('partials.field', ['name' => 'starts_on', 'label' => 'Od', 'type' => 'date', 'required' => true, 'value' => today()->toDateString()])
+            @include('partials.field', ['name' => 'expires_on', 'label' => 'Do', 'type' => 'date', 'hint' => 'Puste = okres z cennika (rok / miesiąc); dla jednorazowych bezterminowo.'])
+            @include('partials.field', ['name' => 'price', 'label' => 'Cena indywidualna netto (zł)', 'hint' => 'Puste = cena z cennika. Używana przy odnowieniach.'])
+            @include('partials.field', ['name' => 'notes', 'label' => 'Notatka'])
+            <button type="submit" class="btn">Dodaj usługę</button>
+        </form>
+    </details>
+
+    <h2>Płatności</h2>
+    @include('orders.table', ['orders' => $orders, 'showSite' => false])
+
+    @if ($site->subscriptions->isEmpty() && $orders->isEmpty())
+        <form method="post" action="{{ route('sites.destroy', $site) }}" data-confirm="Usunąć witrynę {{ $site->domain }}?" style="margin-top:2rem">
+            @csrf @method('delete')
+            <button type="submit" class="btn danger">Usuń witrynę</button>
+        </form>
+    @endif
+@endsection

@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title') — Licencje weCMS</title>
+    <title>@yield('title') — weCMS: licencje i płatności</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap">
     <link rel="stylesheet" href="{{ asset('css/panel.css') }}">
@@ -15,13 +15,16 @@
     @auth
         <header class="topbar">
             <div class="inner">
-                <a class="logo" href="{{ route('dashboard') }}">Licencje weCMS</a>
+                <a class="logo" href="{{ route('dashboard') }}">weCMS: licencje i płatności</a>
                 <nav aria-label="Menu główne">
                     <ul>
                         @foreach ([
                             'dashboard' => ['Pulpit', 'dashboard'],
-                            'licenses.index' => ['Licencje', 'licenses.*'],
+                            'sites.index' => ['Witryny', ['sites.*', 'subscriptions.*']],
+                            'orders.index' => ['Płatności', 'orders.*'],
+                            'licenses.index' => ['Klucze weCMS', 'licenses.*'],
                             'customers.index' => ['Klienci', 'customers.*'],
+                            'products.index' => ['Cennik', 'products.*'],
                             'settings' => ['Ustawienia', 'settings'],
                         ] as $route => [$label, $pattern])
                             <li><a href="{{ route($route) }}" @if (request()->routeIs($pattern)) aria-current="page" @endif>{{ $label }}</a></li>

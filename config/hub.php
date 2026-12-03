@@ -1,0 +1,32 @@
+<?php
+
+/** Usługa SaaS dla instalacji weCMS: witryny, usługi, płatności. */
+return [
+    // Ile dni przed końcem usługi powstaje zamówienie odnowienia (`hub:renewals`) i usługa jest „wygasa wkrótce”.
+    'renewal_days' => (int) env('HUB_RENEWAL_DAYS', 30),
+
+    // Termin płatności zamówienia (dni).
+    'payment_days' => (int) env('HUB_PAYMENT_DAYS', 14),
+
+    // Dane do przelewu na stronie płatności. Puste konto = „dane do przelewu prześlemy e-mailem”.
+    'bank' => [
+        'recipient' => env('HUB_BANK_RECIPIENT', ''),
+        'address' => env('HUB_BANK_ADDRESS', ''),
+        'account' => env('HUB_BANK_ACCOUNT', ''),
+    ],
+
+    // Kontakt w sprawie płatności i licencji (pokazywany w CMS i na stronie płatności).
+    'contact_email' => env('HUB_CONTACT_EMAIL', ''),
+
+    // Powiadomienia e-mail do klientów (nowe zamówienie odnowienia, opłacenie). Wymaga skonfigurowanej poczty.
+    'notify_customers' => (bool) env('HUB_NOTIFY_CUSTOMERS', false),
+
+    // Przelewy24 — opcjonalnie. Bez merchant_id strona płatności pokazuje tylko przelew.
+    'p24' => [
+        'merchant_id' => env('P24_MERCHANT_ID'),
+        'pos_id' => env('P24_POS_ID'),
+        'crc' => env('P24_CRC'),
+        'api_key' => env('P24_API_KEY'),
+        'sandbox' => (bool) env('P24_SANDBOX', true),
+    ],
+];

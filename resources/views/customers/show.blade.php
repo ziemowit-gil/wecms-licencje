@@ -5,7 +5,8 @@
         <h1>{{ $customer->name }}</h1>
         <div class="actions">
             <a class="btn secondary" href="{{ route('customers.edit', $customer) }}">Edytuj dane</a>
-            <a class="btn" href="{{ route('licenses.create', ['customer' => $customer->id]) }}">Wystaw licencję</a>
+            <a class="btn secondary" href="{{ route('licenses.create', ['customer' => $customer->id]) }}">Wystaw klucz</a>
+            <a class="btn" href="{{ route('sites.create', ['customer' => $customer->id]) }}">Dodaj witrynę</a>
         </div>
     </div>
 
@@ -18,9 +19,23 @@
         </dl>
     </div>
 
-    <h2>Licencje</h2>
+    <h2>Witryny</h2>
+    @if ($customer->sites->isEmpty())
+        <p class="muted">Klient nie ma jeszcze witryn.</p>
+    @else
+        <ul>
+            @foreach ($customer->sites as $site)
+                <li><a href="{{ route('sites.show', $site) }}">{{ $site->name }}</a> — {{ $site->domain }} ({{ $site->hostingLabel() }})</li>
+            @endforeach
+        </ul>
+    @endif
+
+    <h2>Płatności</h2>
+    @include('orders.table', ['orders' => $customer->orders, 'showSite' => true])
+
+    <h2>Klucze weCMS</h2>
     @if ($customer->licenses->isEmpty())
-        <p class="muted">Klient nie ma jeszcze licencji.</p>
+        <p class="muted">Klient nie ma jeszcze kluczy.</p>
         <form method="post" action="{{ route('customers.destroy', $customer) }}"
               data-confirm="Usunąć klienta {{ $customer->name }}?">
             @csrf @method('delete')

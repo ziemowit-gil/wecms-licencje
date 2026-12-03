@@ -1,0 +1,65 @@
+@extends('layout')
+@section('title', 'Płatność '.$order->number)
+@section('content')
+    <div class="page-head">
+        <h1>Płatność {{ $order->number }}</h1>
+        <span class="status status-{{ $order->isOverdue() ? 'overdue' : $order->status }}">{{ $order->isOverdue() ? 'Po terminie' : $order->statusLabel() }}</span>
+    </div>
+
+    <div class="card">
+        <dl class="details">
+            <dt>Klient</dt><dd><a href="{{ route('customers.show', $order->customer) }}">{{ $order->customer->name }}</a></dd>
+            @if ($order->site)<dt>Witryna</dt><dd><a href="{{ route('sites.show', $order->site) }}">{{ $order->site->domain }}</a></dd>@endif
+            <dt>Źródło</dt><dd>{{ \App\Models\Order::SOURCES[$order->source] ?? $order->source }}, {{ $order->created_at->format('d.m.Y H:i') }}</dd>
+            <dt>Termin płatności</dt><dd>{{ $order->due_on?->format('d.m.Y') ?? '—' }}</dd>
+            @if ($order->paid_at)<dt>Opłacono</dt><dd>{{ $order->paid_at->format('d.m.Y') }} ({{ \App\Models\Order::METHODS[$order->payment_method] ?? $order->payment_method }})</dd>@endif
+            <dt>Faktura</dt><dd>{{ $order->invoice_number ?: '—' }}</dd>
+            <dt>Link do płatności</dt><dd><a href="{{ $order->payUrl() }}">{{ $order->payUrl() }}</a></dd>
+            @if ($order->notes)<dt>Uwagi</dt><dd>{!! nl2br(e($order->notes)) !!}</dd>@endif
+        </dl>
+    </div>
+
+    <h2>Pozycje</h2>
+    <div class="table-wrap">
+        <table>
+            <thead><tr><th scope="col">Opis</th><th scope="col" class="num-cell">Netto</th><th scope="col" class="num-cell">VAT</th><th scope="col" class="num-cell">Brutto</th></tr></thead>
+            <tbody>
+                @foreach ($order->items as $item)
+                    <tr>
+                        <td>{{ $item->description }}</td>
+                        <td class="num-cell">{{ \App\Hub\Money::format($item->netTotal()) }}</td>
+                        <td class="num-cell">{{ $item->vat_rate }}%</td>
+                        <td class="num-cell">{{ \App\Hub\Money::format($item->grossTotal()) }}</td>
+                    </tr>
+                @endforeach
+                <tr><th scope="row">Razem</th><td class="num-cell">{{ \App\Hub\Money::format($order->total_net) }}</td><td></td><td class="num-cell"><strong>{{ $order->grossLabel() }}</strong></td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    @if ($order->status === 'pending')
+        <div class="two-col" style="margin-top:1.5rem">
+            <form method="post" action="{{ route('orders.pay', $order) }}" class="card" novalidate>
+                @csrf
+                <h2 style="margin-top:0">Oznacz jako opłacone</h2>
+                <p class="muted">Usługi z zamówienia zostaną przedłużone, a wersja płatna dostanie nowy klucz.</p>
+                @include('partials.field', ['name' => 'payment_method', 'label' => 'Sposób', 'type' => 'select', 'required' => true, 'options' => \App\Models\Order::METHODS, 'value' => 'transfer'])
+                @include('partials.field', ['name' => 'paid_on', 'label' => 'Data wpłaty', 'type' => 'date', 'required' => true, 'value' => today()->toDateString()])
+                @include('partials.field', ['name' => 'invoice_number', 'label' => 'Numer faktury', 'value' => $order->invoice_number])
+                <button type="submit" class="btn">Opłacone</button>
+            </form>
+            <form method="post" action="{{ route('orders.cancel', $order) }}" class="card" data-confirm="Anulować płatność {{ $order->number }}?">
+                @csrf
+                <h2 style="margin-top:0">Anuluj</h2>
+                <p class="muted">Usługi zostają bez zmian.</p>
+                <button type="submit" class="btn danger">Anuluj płatność</button>
+            </form>
+        </div>
+    @elseif ($order->status === 'paid')
+        <form method="post" action="{{ route('orders.invoice', $order) }}" class="card" style="margin-top:1.5rem" novalidate>
+            @csrf
+            @include('partials.field', ['name' => 'invoice_number', 'label' => 'Numer faktury', 'value' => $order->invoice_number])
+            <button type="submit" class="btn secondary">Zapisz numer faktury</button>
+        </form>
+    @endif
+@endsection
