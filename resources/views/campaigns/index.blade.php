@@ -3,11 +3,13 @@
 @section('content')
     <div class="page-head">
         <h1>Korespondencja</h1>
-        <a class="btn secondary" href="{{ route('customers.index') }}">Nowa wysyłka</a>
+        <a class="btn secondary" href="{{ route('customers.index', array_filter(['env' => $filter->get('env')])) }}">Nowa wysyłka</a>
     </div>
 
+    @include('partials.env-switch')
+
     @if ($campaigns->isEmpty())
-        <p class="muted">Brak wysyłek. Nową zaczynasz na liście klientów.</p>
+        <p class="muted">Brak wysyłek{{ $filter->get('env') ? ' do witryn: '.mb_strtolower(\App\Hub\CustomerFilter::ENV[$filter->get('env')]) : '' }}. Nową zaczynasz na liście klientów.</p>
     @else
         <div class="table-wrap">
             <table>

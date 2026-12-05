@@ -13,7 +13,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CustomerFilter
 {
-    public const KEYS = ['q', 'hosting', 'server', 'edition', 'product', 'expiring', 'payments', 'demo', 'email'];
+    public const KEYS = ['q', 'hosting', 'server', 'edition', 'product', 'expiring', 'payments', 'demo', 'email', 'env'];
+
+    /** Przełączniki „Produkcja” / „Demo”: brak = obie. Demo = witryna z włączoną wersją demo. */
+    public const ENV = ['prod' => 'Produkcja', 'demo' => 'Demo'];
 
     public const EDITIONS = ['free' => 'Darmowa', 'paid' => 'Płatna', 'unknown' => 'Nieznana (brak raportu z CMS)'];
 
@@ -39,7 +42,7 @@ class CustomerFilter
             $days = (int) $values['expiring'];
             $days > 0 && $days <= 3650 ? $values['expiring'] = (string) $days : $unset[] = 'expiring';
         }
-        foreach (['hosting' => Site::HOSTING, 'edition' => self::EDITIONS, 'payments' => self::PAYMENTS, 'demo' => self::DEMO, 'email' => self::EMAIL] as $key => $allowed) {
+        foreach (['hosting' => Site::HOSTING, 'edition' => self::EDITIONS, 'payments' => self::PAYMENTS, 'demo' => self::DEMO, 'email' => self::EMAIL, 'env' => self::ENV] as $key => $allowed) {
             if (isset($values[$key]) && ! array_key_exists($values[$key], $allowed)) {
                 $unset[] = $key;
             }
@@ -63,10 +66,35 @@ class CustomerFilter
         return $this->values !== [];
     }
 
-    /** Czy któryś filtr dotyczy witryn. */
+    /** Czy któryś filtr dotyczy witryn (env osobno: klient bez witryn liczy się jako produkcja). */
     public function hasSiteFilters(): bool
     {
-        return array_diff(array_keys($this->values), ['q', 'email']) !== [];
+        return array_diff(array_keys($this->values), ['q', 'email', 'env']) !== [];
+    }
+
+    /** Czy przełącznik („prod” / „demo”) jest włączony. */
+    public function envOn(string $env): bool
+    {
+        return ! isset($this->values['env']) || $this->values['env'] === $env;
+    }
+
+    /** Wartość env po kliknięciu przełącznika; null = nie da się wyłączyć ostatniego włączonego. */
+    public function envToggled(string $env): ?string
+    {
+        $other = $env === 'prod' ? 'demo' : 'prod';
+        if (! $this->envOn($env)) {
+            return '';
+        }
+
+        return $this->envOn($other) ? $other : null;
+    }
+
+    /** @param Builder|HasMany $q */
+    public static function demoSites($q, bool $demo = true)
+    {
+        return $demo
+            ? $q->where('demo_enabled', true)->whereNotNull('demo_login')
+            : $q->where(fn ($q) => $q->whereNull('demo_login')->orWhere('demo_enabled', false)->orWhereNull('demo_enabled'));
     }
 
     public function customers(): Builder
@@ -81,13 +109,16 @@ class CustomerFilter
                 ->orWhere('contact_person', 'like', "%{$search}%")))
             ->when($this->get('email') === 'with', fn ($q) => $q->whereNotNull('email')->where('email', '!=', ''))
             ->when($this->get('email') === 'without', fn ($q) => $q->where(fn ($q) => $q->whereNull('email')->orWhere('email', '')))
-            ->when($this->hasSiteFilters(), fn ($q) => $q->whereHas('sites', fn ($s) => $this->applyToSites($s)));
+            ->when($this->hasSiteFilters() || $this->get('env') === 'demo', fn ($q) => $q->whereHas('sites', fn ($s) => $this->applyToSites($s)))
+            ->when($this->get('env') === 'prod', fn ($q) => $q->where(fn ($q) => $q
+                ->whereHas('sites', fn ($s) => $this->applyToSites($s))
+                ->when(! $this->hasSiteFilters(), fn ($q) => $q->orDoesntHave('sites'))));
     }
 
     /** Witryny klienta pasujące do filtrów (wszystkie, gdy filtrów witryn brak). */
     public function sitesOf(Customer $customer)
     {
-        return $customer->sites()->when($this->hasSiteFilters(), fn ($q) => $this->applyToSites($q))->get();
+        return $customer->sites()->when($this->hasSiteFilters() || isset($this->values['env']), fn ($q) => $this->applyToSites($q))->get();
     }
 
     /** @param Builder|HasMany $q */
@@ -113,7 +144,8 @@ class CustomerFilter
                 ->when($this->get('payments') === 'overdue', fn ($o) => $o->whereNotNull('due_on')->whereDate('due_on', '<', $today))))
             ->when($this->get('demo') === 'on', fn ($q) => $q->where('demo_enabled', true)->whereNotNull('demo_login'))
             ->when($this->get('demo') === 'off', fn ($q) => $q->whereNotNull('demo_login')->where(fn ($q) => $q->where('demo_enabled', false)->orWhereNull('demo_enabled')))
-            ->when($this->get('demo') === 'none', fn ($q) => $q->whereNull('demo_login'));
+            ->when($this->get('demo') === 'none', fn ($q) => $q->whereNull('demo_login'))
+            ->when($this->get('env') !== '', fn ($q) => self::demoSites($q, $this->get('env') === 'demo'));
     }
 
     /** Opis filtrów do historii kampanii, np. „hosting: U nas; wygasa w ciągu: 30 dni”. */
@@ -131,6 +163,7 @@ class CustomerFilter
                 'payments' => 'płatności: '.self::PAYMENTS[$v],
                 'demo' => 'wersja demo: '.self::DEMO[$v],
                 'email' => self::EMAIL[$v],
+                'env' => 'tylko: '.self::ENV[$v],
             };
         }
 

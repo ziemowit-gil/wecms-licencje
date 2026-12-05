@@ -66,6 +66,14 @@ class CampaignTest extends TestCase
         $this->assertSame(['Beta'], $names(['email' => 'without']));
         $this->assertSame(['Alfa', 'Gamma'], $names(['email' => 'with']));
         $this->assertSame(['Gamma'], $names(['q' => 'gamma@']));
+        // Przełączniki Produkcja / Demo (klient bez witryn = produkcja).
+        $this->assertSame(['Beta', 'Gamma'], $names(['env' => 'prod']));
+        $this->assertSame(['Alfa'], $names(['env' => 'demo']));
+        $this->assertSame([], $names(['env' => 'prod', 'hosting' => 'own']));
+        $this->assertSame(['Alfa', 'Beta', 'Gamma'], $names(['env' => 'oba']));
+        $this->get(route('customers.index', ['env' => 'demo']))
+            ->assertSee('name="env" value="" class="env-toggle" aria-pressed="false"', false)
+            ->assertSee('Wyślij do wszystkich z filtra (1)');
         $this->assertSame(['Alfa', 'Beta', 'Gamma'], $names(['hosting' => 'nieznany']));
 
         // Nasza instalacja (feer.org.pl): pełna na stałe, liczy się jako płatna.
@@ -125,6 +133,10 @@ class CampaignTest extends TestCase
         $this->get(route('customers.show', $a))->assertOk()->assertSee('Korespondencja z panelu')->assertSee('Ważne: a2.pl')->assertSee('brak danych: {login}');
         $this->get(route('campaigns.show', $campaign))->assertOk()->assertSee('wysłane 2');
         $this->get(route('campaigns.index'))->assertOk()->assertSee('Informacja');
+        $this->get(route('campaigns.index', ['env' => 'demo']))->assertOk()->assertSee('Informacja');
+        $this->get(route('campaigns.index', ['env' => 'prod']))->assertOk()->assertSee('Informacja');
+        $campaign->recipients()->where(fn ($r) => $r->whereNull('site_id')->orWhereHas('site', fn ($s) => $s->where('domain', 'a3.pl')))->delete();
+        $this->get(route('campaigns.index', ['env' => 'prod']))->assertOk()->assertDontSee('Informacja')->assertSee('Brak wysyłek do witryn: produkcja');
     }
 
     public function test_selected_customers_one_mail_each_batches_and_footer(): void

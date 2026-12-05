@@ -21,7 +21,10 @@
         </div>
     </div>
 
+    @include('partials.env-switch')
+
     <form method="get" class="filter-bar" role="search" aria-label="Filtruj klientów">
+        @if ($filter->get('env') !== '')<input type="hidden" name="env" value="{{ $filter->get('env') }}">@endif
         <div class="field field-wide">
             <label for="q">Szukaj</label>
             <input id="q" type="search" name="q" value="{{ $filter->get('q') }}" placeholder="nazwa, e-mail, NIP, osoba">
@@ -43,7 +46,7 @@
         </div>
         <div class="filter-actions">
             <button type="submit" class="btn secondary">Filtruj</button>
-            @if ($filter->active())<a href="{{ route('customers.index') }}">Wyczyść</a>@endif
+            @if (array_diff(array_keys($filter->values), ['env']))<a href="{{ route('customers.index', array_filter(['env' => $filter->get('env')])) }}">Wyczyść</a>@endif
         </div>
     </form>
 

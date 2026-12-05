@@ -13,9 +13,20 @@ use Illuminate\Validation\Rule;
 /** Masowa korespondencja: podgląd i potwierdzenie, historia wysyłek. */
 class CampaignController extends Controller
 {
-    public function index()
+    /** Historia wysyłek; przełączniki Produkcja/Demo: wysyłki z choć jednym odbiorcą danego rodzaju (bez witryny = produkcja). */
+    public function index(Request $request)
     {
-        return view('campaigns.index', ['campaigns' => MailCampaign::with('user')->latest('id')->paginate(25)]);
+        $filter = new CustomerFilter($request->only('env'));
+        $env = $filter->get('env');
+
+        return view('campaigns.index', [
+            'filter' => $filter,
+            'campaigns' => MailCampaign::with('user')
+                ->when($env === 'demo', fn ($q) => $q->whereHas('recipients.site', fn ($s) => CustomerFilter::demoSites($s)))
+                ->when($env === 'prod', fn ($q) => $q->whereHas('recipients', fn ($r) => $r->where(fn ($r) => $r
+                    ->whereNull('site_id')->orWhereHas('site', fn ($s) => CustomerFilter::demoSites($s, false)))))
+                ->latest('id')->paginate(25)->withQueryString(),
+        ]);
     }
 
     public function show(MailCampaign $campaign)
