@@ -4,7 +4,7 @@
     <div class="page-head">
         <h1>{{ $site->name }}</h1>
         <div class="actions">
-            @if ($site->api_token_hash)
+            @if ($site->api_token_hash && ! $site->isSelfAdmin())
                 <form method="post" action="{{ route('sites.admin-login', $site) }}" target="_blank" class="inline-form">
                     @csrf
                     <button type="submit" class="btn">Zaloguj do panelu CMS<span class="sr-only"> (otwiera nową kartę)</span></button>
@@ -252,6 +252,32 @@
             <button type="submit" class="btn">Dodaj usługę</button>
         </form>
     </details>
+
+    <h2 id="samodzielna">Samodzielna administracja</h2>
+    <div class="card">
+        @php($cmsSelfAdmin = ! empty($site->last_report['self_admin']))
+        @if ($site->isSelfAdmin())
+            <p><strong>Witryna jest w samodzielnej administracji</strong>{{ $site->self_admin_at ? ' od '.$site->self_admin_at->format('d.m.Y H:i') : '' }}.
+                Usługa nie loguje się do panelu CMS i nie zakłada kont. Licencje, płatności i synchronizacja działają dalej.</p>
+            <p>W CMS: {{ $cmsSelfAdmin ? 'dostęp wyłączony' : ($site->last_seen_at ? 'czeka na synchronizację' : 'CMS jeszcze się nie połączył') }}.
+                Dostęp przywraca tylko administrator witryny w CMS (Licencje i płatności).</p>
+            @if ($site->self_admin_at)
+                <form method="post" action="{{ route('sites.self-admin-cancel', $site) }}" class="inline-form"
+                      data-confirm="Cofnąć oznaczenie w panelu? Jeśli CMS już wyłączył dostęp, przywrócić go może tylko administrator witryny.">
+                    @csrf
+                    <button type="submit" class="btn secondary">Cofnij oznaczenie w panelu</button>
+                </form>
+            @endif
+        @else
+            <p>Usługa może logować się do panelu CMS jako administrator i zakładać konta demo. Gdy klient przejmuje witrynę,
+                oddaj ją do samodzielnej administracji: CMS przestanie przyjmować logowanie z usługi i zmiany kont. Przywrócić dostęp może tylko administrator witryny.</p>
+            <form method="post" action="{{ route('sites.self-admin', $site) }}" class="inline-form"
+                  data-confirm="Oddać {{ $site->domain }} do samodzielnej administracji? Usługa straci dostęp do panelu CMS, a przywrócić go może tylko administrator witryny.">
+                @csrf
+                <button type="submit" class="btn">Oddaj do samodzielnej administracji</button>
+            </form>
+        @endif
+    </div>
 
     <h2 id="paczka">Paczka instalacyjna</h2>
     <div class="card">

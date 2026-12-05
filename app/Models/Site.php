@@ -36,7 +36,7 @@ class Site extends Model
 
     protected function casts(): array
     {
-        return ['bip_enabled' => 'boolean', 'permanent' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'demo_accounts' => 'encrypted:array', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime'];
+        return ['bip_enabled' => 'boolean', 'permanent' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'demo_accounts' => 'encrypted:array', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime', 'self_admin_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -184,6 +184,12 @@ class Site extends Model
         }
 
         return $demo;
+    }
+
+    /** Samodzielna administracja: oddana w panelu albo włączona przez administratora w CMS (raport). */
+    public function isSelfAdmin(): bool
+    {
+        return $this->self_admin_at !== null || ! empty($this->last_report['self_admin']);
     }
 
     public function hostingLabel(): string

@@ -79,6 +79,8 @@ final class SiteSnapshot
             'features' => ['bip' => (bool) $site->bip_enabled],
             // Wersja demo: strona z loginem i hasłem w CMS (zamiast HTTP Basic); brak klucza = dane z .env CMS.
             'demo' => $site->demoForCms(),
+            // Samodzielna administracja: CMS ją włącza i od tej chwili nie przyjmuje logowania z usługi ani kont.
+            'self_admin' => $site->self_admin_at !== null,
             'contact_email' => config('hub.contact_email') ?: null,
             'synced_at' => now()->toIso8601String(),
         ];

@@ -124,9 +124,32 @@ class SiteController extends Controller
         return redirect()->route('sites.show', $site)->with('status', 'Sprawdzono witrynę '.$site->domain.'.');
     }
 
+    /** Oddaj do samodzielnej administracji: koniec logowania do panelu CMS i zarządzania kontami z usługi. */
+    public function selfAdmin(Site $site)
+    {
+        $site->forceFill(['self_admin_at' => now()])->save();
+        Activity::log("Witryna {$site->domain} oddana do samodzielnej administracji (bez logowania do panelu CMS).", site: $site);
+
+        return redirect()->route('sites.show', $site)->with('status', 'Witryna oddana do samodzielnej administracji. '.self::pingCms($site));
+    }
+
+    /** Cofa oznaczenie w panelu. Dostęp w CMS przywraca tylko administrator witryny. */
+    public function cancelSelfAdmin(Site $site)
+    {
+        $site->forceFill(['self_admin_at' => null])->save();
+        Activity::log("Cofnięto oznaczenie samodzielnej administracji {$site->domain} w panelu.", site: $site);
+
+        return redirect()->route('sites.show', $site)->with('status', ! empty($site->last_report['self_admin'])
+            ? 'Cofnięto oznaczenie w panelu. CMS nadal blokuje dostęp: przywrócić go może tylko administrator witryny (Licencje i płatności).'
+            : 'Cofnięto oznaczenie samodzielnej administracji.');
+    }
+
     /** Przekierowanie do panelu CMS z jednorazowym linkiem logowania administratora. */
     public function adminLogin(Request $request, Site $site)
     {
+        if ($site->isSelfAdmin()) {
+            return back()->with('error', 'Witryna jest w samodzielnej administracji: usługa nie loguje się do panelu CMS.');
+        }
         try {
             $url = AdminLogin::url($site, (string) $request->user()->email, (string) $request->user()->name);
         } catch (\RuntimeException $e) {
@@ -158,6 +181,9 @@ class SiteController extends Controller
      */
     public function generateDemo(Request $request, Site $site)
     {
+        if ($site->isSelfAdmin()) {
+            return back()->with('error', 'Witryna jest w samodzielnej administracji: usługa nie zakłada kont w CMS.');
+        }
         $site->loadMissing('customer');
         $fresh = $request->boolean('nowe');
         $before = collect($site->demo_accounts ?? [])->pluck('role')->all();
