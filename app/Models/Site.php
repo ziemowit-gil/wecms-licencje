@@ -79,6 +79,7 @@ class Site extends Model
     {
         $this->demo_enabled = $enabled;
         $this->demo_login = $login !== null && $login !== '' ? $login : $this->demo_login;
+        $this->demo_bar ??= 'Wersja demo';
         if ($password !== null && $password !== '') {
             $this->demo_password = $password;
             $this->demo_password_hash = password_hash($password, PASSWORD_BCRYPT);
@@ -172,6 +173,8 @@ class Site extends Model
             'enabled' => $this->demo_enabled && $this->demo_password_hash !== null,
             'login' => $this->demo_login,
             'password_hash' => $this->demo_password_hash,
+            // Napis paska na górze strony; pusty = CMS nie pokazuje paska (nadpisuje APP_PREVIEW_BAR z .env).
+            'bar' => (string) $this->demo_bar,
         ];
         if ($this->demo_accounts !== null) {
             // Bez haseł jawnych: CMS dostaje tylko skróty bcrypt.

@@ -41,7 +41,7 @@ class DemoAccessTest extends TestCase
 
         Http::fake(['demo.example.org/wecms-hub/sync-now*' => Http::response(['ok' => true])]);
         $this->actingAs(User::factory()->create());
-        $this->post(route('sites.demo', $site), ['demo_enabled' => '1', 'demo_login' => 'pietrus', 'demo_password' => 'tajne-haslo-1'])
+        $this->post(route('sites.demo', $site), ['demo_enabled' => '1', 'demo_login' => 'pietrus', 'demo_password' => 'tajne-haslo-1', 'demo_bar' => 'Wersja demo'])
             ->assertRedirect(route('sites.show', $site))->assertSessionHas('status', fn ($s) => str_contains($s, 'CMS pobrał zmianę'));
         Http::assertSent(fn (Request $r) => str_starts_with($r->url(), 'https://demo.example.org/wecms-hub/sync-now?t='));
 
@@ -53,11 +53,13 @@ class DemoAccessTest extends TestCase
         $demo = $this->withToken($token)->postJson('/api/v1/sites/sync', ['report' => $report])->assertOk()->json('demo');
         $this->assertSame(['enabled' => true, 'login' => 'pietrus'], ['enabled' => $demo['enabled'], 'login' => $demo['login']]);
         $this->assertTrue(password_verify('tajne-haslo-1', $demo['password_hash']));
+        $this->assertSame('Wersja demo', $demo['bar']);
 
         // Puste hasło = bez zmiany; wyłączenie logowania.
         $this->post(route('sites.demo', $site), ['demo_login' => 'pietrus', 'demo_password' => ''])->assertRedirect();
         $this->assertFalse($site->fresh()->demo_enabled);
         $this->assertSame('tajne-haslo-1', $site->fresh()->demo_password);
+        $this->assertSame('', $this->withToken($token)->postJson('/api/v1/sites/sync', ['report' => $report])->json('demo.bar'));
 
         $this->get(route('sites.show', $site))->assertOk()->assertSee('Wersja demo')->assertSee('Zestawienie');
         $this->get(route('sites.summary', $site))->assertOk()

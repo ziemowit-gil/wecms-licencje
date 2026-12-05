@@ -97,6 +97,7 @@
             <dl class="details">
                 <dt>Stan</dt><dd>{{ $site->demo_enabled ? 'włączona' : 'wyłączona' }}@if (isset($site->last_report['demo_gate'])) <span class="muted">(CMS: {{ $site->last_report['demo_gate'] ? 'strona logowania działa' : 'bez logowania' }})</span>@endif</dd>
                 <dt>Login</dt><dd><code>{{ $site->demo_login }}</code></dd>
+                <dt>Pasek na stronie</dt><dd>{{ filled($site->demo_bar) ? '„'.$site->demo_bar.'”' : 'bez paska' }}</dd>
                 <dt>Hasło</dt><dd><span data-mask aria-hidden="true">••••••••</span><code data-secret hidden>{{ $site->demo_password }}</code>
                     <button type="button" class="link-btn" data-reveal aria-pressed="false" style="margin-left:.5rem">Pokaż hasło</button></dd>
             </dl>
@@ -109,6 +110,8 @@
                 @include('partials.field', ['name' => 'demo_password', 'label' => $site->demo_login ? 'Nowe hasło' : 'Hasło', 'required' => ! $site->demo_login, 'autocomplete' => 'new-password',
                     'hint' => $site->demo_login ? 'Puste = bez zmiany. Co najmniej 6 znaków.' : 'Co najmniej 6 znaków.'])
             </div>
+            @include('partials.field', ['name' => 'demo_bar', 'label' => 'Napis paska na górze strony', 'value' => $site->demo_login ? $site->demo_bar : 'Wersja demo',
+                'hint' => 'Żółty pasek nad nagłówkiem każdej strony CMS, np. „Wersja demo”. Puste = bez paska. Ma pierwszeństwo przed APP_PREVIEW_BAR w .env CMS.'])
             <button type="submit" class="btn">Zapisz dane wersji demo</button>
         </form>
         <h3 style="margin-bottom:.4rem">Konta demo w panelu CMS</h3>

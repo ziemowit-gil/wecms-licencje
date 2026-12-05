@@ -118,7 +118,9 @@ class SiteController extends Controller
         $data = $request->validate([
             'demo_login' => ['required', 'string', 'max:100', 'regex:/^[^\s:]+$/'],
             'demo_password' => [$site->demo_password_hash ? 'nullable' : 'required', 'string', 'min:6', 'max:100'],
-        ], [], ['demo_login' => 'login', 'demo_password' => 'hasło']);
+            'demo_bar' => ['nullable', 'string', 'max:120'],
+        ], [], ['demo_login' => 'login', 'demo_password' => 'hasło', 'demo_bar' => 'napis paska']);
+        $site->demo_bar = trim((string) ($data['demo_bar'] ?? ''));
         $site->setDemoAccess($request->boolean('demo_enabled'), $data['demo_login'], $data['demo_password'] ?? null);
         Activity::log("Wersja demo {$site->domain}: ".($site->demo_enabled ? 'włączona' : 'wyłączona').", login {$site->demo_login}.", site: $site);
 
