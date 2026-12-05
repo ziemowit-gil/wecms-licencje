@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Hub\AdminLogin;
 use App\Hub\SiteHealth;
 use App\Licensing\LicenseIssuer;
+use App\Licensing\PackageBuilder;
 use App\Models\Activity;
+use App\Models\License;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -58,6 +60,9 @@ class SiteController extends Controller
             'products' => Product::where('active', true)->orderBy('sort')->get(),
             'newToken' => session('new_token'),
             'mailTemplates' => \App\Models\MailTemplate::orderBy('sort')->orderBy('name')->get(),
+            'licenses' => License::where('domain', $site->domain)->latest('id')->get(),
+            'packageLicense' => PackageBuilder::licenseFor($site),
+            'packageInfo' => PackageBuilder::baseInfo(),
         ]);
     }
 
@@ -74,14 +79,34 @@ class SiteController extends Controller
         return redirect()->route('sites.show', $site)->with('status', 'Zapisano zmiany.');
     }
 
-    public function destroy(Site $site)
+    public function destroy(Request $request, Site $site)
     {
-        if ($site->subscriptions()->exists() || $site->orders()->exists()) {
-            return back()->with('error', 'Nie można usunąć witryny, która ma usługi albo płatności.');
+        $request->validate(['confirm_domain' => ['required', 'string']], ['confirm_domain.required' => 'Wpisz domenę witryny, żeby potwierdzić usunięcie.']);
+
+        if (strtolower(trim((string) $request->input('confirm_domain'))) !== strtolower($site->domain)) {
+            return back()->withErrors(['confirm_domain' => 'Wpisana domena nie zgadza się z domeną witryny.']);
         }
+
+        Activity::log('Usunięto witrynę '.$site->domain, customer: $site->customer);
         $site->delete();
 
-        return redirect()->route('sites.index')->with('status', 'Witryna usunięta.');
+        return redirect()->route('sites.index')->with('status', 'Witryna usunięta. Płatności zostały w historii, usługi usunięto.');
+    }
+
+    /** „Wydaj paczkę”: aktualne pliki weCMS + .env z kluczem + instrukcja, jako ZIP do pobrania. */
+    public function package(Site $site, PackageBuilder $builder)
+    {
+        $license = PackageBuilder::licenseFor($site);
+
+        try {
+            $path = $builder->build($site, $license);
+        } catch (\RuntimeException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+
+        Activity::log('Wydano paczkę instalacyjną'.($license ? ' z kluczem #'.$license->id : ' (wersja bezpłatna)'), $license, $site->customer, $site);
+
+        return response()->download($path, PackageBuilder::filename($site), ['Content-Type' => 'application/zip'])->deleteFileAfterSend();
     }
 
     public function token(Site $site)

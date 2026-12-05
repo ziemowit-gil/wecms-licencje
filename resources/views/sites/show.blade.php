@@ -12,6 +12,10 @@
             @endif
             <a class="btn secondary" href="{{ route('sites.summary', $site) }}" target="_blank" rel="noopener">Zestawienie<span class="sr-only"> (nowa karta)</span></a>
             <a class="btn secondary" href="{{ route('sites.edit', $site) }}">Edytuj dane</a>
+            <form method="post" action="{{ route('sites.package', $site) }}" class="inline-form">
+                @csrf
+                <button type="submit" class="btn secondary">Wydaj paczkę</button>
+            </form>
             @unless ($site->permanent)<a class="btn" href="{{ route('orders.create', ['site' => $site->id]) }}">Nowa płatność</a>@endunless
         </div>
     </div>
@@ -249,15 +253,65 @@
         </form>
     </details>
 
+    <h2 id="paczka">Paczka instalacyjna</h2>
+    <div class="card">
+        @if ($packageInfo)
+            <p>„Wydaj paczkę” pobiera ZIP z aktualnymi plikami weCMS ({{ $packageInfo['version'] }}, zbudowana {{ $packageInfo['built'] }}),
+                gotowym plikiem <code>.env</code> dla {{ $site->domain }} i instrukcją instalacji.</p>
+            <p>Klucz w paczce:
+                @if ($packageLicense)
+                    <a href="{{ route('licenses.show', $packageLicense) }}">#{{ $packageLicense->id }}</a> — {{ $packageLicense->editionLabel() }},
+                    {{ $packageLicense->expires_on ? 'ważny do '.$packageLicense->expires_on->format('d.m.Y') : 'bezterminowy' }}.
+                @else
+                    brak aktualnego klucza dla tej domeny — paczka będzie w wersji bezpłatnej.
+                @endif
+            </p>
+        @else
+            <p>Nie ma jeszcze wzorcowej paczki weCMS. Zbuduj ją w feer-web: <code>scripts/wecms-package.sh --upload</code>.</p>
+        @endif
+    </div>
+
+    <h2>Klucze licencji tej domeny</h2>
+    @if ($licenses->isEmpty())
+        <p>Brak kluczy dla {{ $site->domain }}. <a href="{{ route('licenses.create', ['customer' => $site->customer_id]) }}">Wystaw klucz</a></p>
+    @else
+        <div class="table-wrap">
+            <table>
+                <thead><tr><th scope="col">Klucz</th><th scope="col">Edycja</th><th scope="col">Ważny do</th><th scope="col">Stan</th><th scope="col"><span class="sr-only">Akcje</span></th></tr></thead>
+                <tbody>
+                    @foreach ($licenses as $license)
+                        <tr>
+                            <td><a href="{{ route('licenses.show', $license) }}">#{{ $license->id }}</a></td>
+                            <td>{{ $license->editionLabel() }}</td>
+                            <td>{{ $license->expires_on?->format('d.m.Y') ?? 'bezterminowo' }}</td>
+                            <td><span class="status status-{{ $license->status() }}">{{ $license->statusLabel() }}</span></td>
+                            <td>
+                                <form method="post" action="{{ route('licenses.destroy', $license) }}" class="inline-form"
+                                      data-confirm="Usunąć klucz #{{ $license->id }}? Zniknie z panelu razem z historią. Instalacja, która go używa, będzie go uznawać offline do daty ważności — jeśli ma przestać działać, najpierw go unieważnij.">
+                                    @csrf @method('delete')
+                                    <input type="hidden" name="site" value="{{ $site->id }}">
+                                    <button type="submit" class="link-btn danger">Usuń klucz<span class="sr-only"> #{{ $license->id }}</span></button>
+                                </form>
+                            </td>
+                        </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+
     <h2>Płatności</h2>
     @include('orders.table', ['orders' => $orders, 'showSite' => false])
 
-    @if ($site->subscriptions->isEmpty() && $orders->isEmpty())
-        <form method="post" action="{{ route('sites.destroy', $site) }}" data-confirm="Usunąć witrynę {{ $site->domain }}?" style="margin-top:2rem">
-            @csrf @method('delete')
-            <button type="submit" class="btn danger">Usuń witrynę</button>
-        </form>
-    @endif
+    <h2>Usuń witrynę</h2>
+    <form method="post" action="{{ route('sites.destroy', $site) }}" class="card"
+          data-confirm="Usunąć witrynę {{ $site->domain }}? Tego nie można cofnąć.">
+        @csrf @method('delete')
+        <p>Usuwa witrynę z panelu razem z usługami ({{ $site->subscriptions->count() }}) i jej historią. Płatności ({{ $orders->count() }}) zostają w zestawieniu, bez przypisanej witryny.
+            Klucze licencji domeny zostają — usuń je osobno powyżej.</p>
+        @include('partials.field', ['name' => 'confirm_domain', 'label' => 'Wpisz domenę, żeby potwierdzić: '.$site->domain, 'required' => true])
+        <button type="submit" class="btn danger">Usuń witrynę</button>
+    </form>
 @endsection
 
 @push('scripts')

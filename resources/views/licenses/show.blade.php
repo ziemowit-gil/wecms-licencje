@@ -53,6 +53,14 @@
         </form>
     @endif
 
+    <h2>Usuń klucz</h2>
+    <p>Usuwa klucz z panelu razem z jego historią. Instalacja, która go używa, nadal uzna go offline do daty ważności — jeśli ma przestać działać, najpierw go unieważnij.</p>
+    <form method="post" action="{{ route('licenses.destroy', $license) }}"
+          data-confirm="Usunąć klucz #{{ $license->id }} ({{ $license->domain }})? Tego nie można cofnąć.">
+        @csrf @method('delete')
+        <button type="submit" class="btn danger">Usuń klucz</button>
+    </form>
+
     <h2>Historia</h2>
     @include('partials.activities', ['activities' => $activities])
 @endsection

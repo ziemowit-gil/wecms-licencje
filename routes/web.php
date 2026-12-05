@@ -57,6 +57,7 @@ Route::middleware('auth')->group(function () {
     Route::post('licencje/{license}/nowy-klucz', [LicenseController::class, 'renew'])->name('licenses.renew');
     Route::post('licencje/{license}/uniewaznij', [LicenseController::class, 'revoke'])->name('licenses.revoke');
     Route::get('licencje/{license}/pobierz', [LicenseController::class, 'download'])->name('licenses.download');
+    Route::delete('licencje/{license}', [LicenseController::class, 'destroy'])->name('licenses.destroy');
 
     Route::resource('witryny', SiteController::class)
         ->parameters(['witryny' => 'site'])
@@ -66,6 +67,7 @@ Route::middleware('auth')->group(function () {
     Route::post('witryny/{site}/demo', [SiteController::class, 'demo'])->middleware('throttle:20,1')->name('sites.demo');
     Route::post('witryny/{site}/demo/generuj', [SiteController::class, 'generateDemo'])->middleware('throttle:20,1')->name('sites.demo-generate');
     Route::post('witryny/{site}/demo/konta/wylacz', [SiteController::class, 'disableDemoAccounts'])->name('sites.demo-accounts-disable');
+    Route::post('witryny/{site}/paczka', [SiteController::class, 'package'])->middleware('throttle:10,1')->name('sites.package');
     Route::get('witryny/{site}/zestawienie', [SiteController::class, 'summary'])->name('sites.summary');
     Route::get('witryny/{site}/mail/{mailTemplate}', [MailTemplateController::class, 'compose'])->name('sites.mail');
     Route::resource('szablony-maili', MailTemplateController::class)

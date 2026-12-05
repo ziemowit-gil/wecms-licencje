@@ -99,6 +99,19 @@ class LicenseController extends Controller
         return redirect()->route('licenses.show', $license)->with('status', 'Licencja unieważniona.');
     }
 
+    /** Usuwa klucz z panelu (z historią). Instalacja z tym kluczem działa offline do daty ważności. */
+    public function destroy(Request $request, License $license)
+    {
+        Activity::log('Usunięto klucz licencji #'.$license->id.' dla '.$license->domain, customer: $license->customer);
+        License::where('replaced_by_id', $license->id)->update(['replaced_by_id' => null]);
+        $license->delete();
+
+        $site = \App\Models\Site::find($request->integer('site'));
+
+        return ($site ? redirect()->route('sites.show', $site) : redirect()->route('licenses.index'))
+            ->with('status', 'Klucz licencji usunięty.');
+    }
+
     public function download(License $license)
     {
         $content = implode("\n", [

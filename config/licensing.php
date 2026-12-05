@@ -14,6 +14,10 @@ return [
         'municipality' => 'Płatna — samorząd',
     ],
 
+    // Wzorcowa paczka weCMS (ZIP z aktualnymi plikami, bez .env) dla „Wydaj paczkę” na karcie witryny.
+    // Budowana i wgrywana skryptem scripts/wecms-package.sh z feer-web.
+    'package_path' => env('WECMS_PACKAGE_PATH') ?: storage_path('app/private/packages/wecms.zip'),
+
     // Ile dni przed wygaśnięciem licencja trafia do „wygasające”.
     'expiring_days' => 30,
 ];
