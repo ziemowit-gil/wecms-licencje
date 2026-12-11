@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Hub\SiteHealth;
+use Carbon\Carbon;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -54,6 +55,11 @@ class Site extends Model
         return $this->hasMany(Order::class);
     }
 
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class)->latest('last_message_at')->latest('id');
+    }
+
     /** Nowy token API — zwraca jawną postać (pokazywaną raz), zapisuje tylko skrót. */
     public function issueToken(): string
     {
@@ -101,7 +107,7 @@ class Site extends Model
             '7' => $base->addDays(7),
             '14' => $base->addDays(14),
             'month' => $base->addMonthNoOverflow(),
-            default => \Carbon\Carbon::parse($date)->startOfDay(),
+            default => Carbon::parse($date)->startOfDay(),
         };
         $this->demo_expired_notified_at = null;
         $this->save();
@@ -112,12 +118,12 @@ class Site extends Model
     {
         $label = strtolower(explode('.', preg_replace('/^www\./i', '', (string) $this->domain))[0] ?? '');
         $label = preg_replace(['/^wecms-/', '/-(dev|demo|test)$/'], '', $label);
-        $login = \Illuminate\Support\Str::slug($label);
+        $login = Str::slug($label);
         if ($login === '') {
-            $login = \Illuminate\Support\Str::slug((string) $this->customer?->name);
+            $login = Str::slug((string) $this->customer?->name);
         }
 
-        return $login !== '' ? \Illuminate\Support\Str::limit($login, 30, '') : 'demo';
+        return $login !== '' ? Str::limit($login, 30, '') : 'demo';
     }
 
     /** Hasło łatwe do przepisania z maila: trzy grupy po 4 znaki, bez mylących znaków (0/o, 1/l/i). */

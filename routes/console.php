@@ -19,3 +19,7 @@ Schedule::command('hub:campaigns')->everyMinute()->withoutOverlapping();
 
 // Wersja demo: mail o przedłużeniu (co minutę, czeka z panelu) i o wygaśnięciu (raz) do administratora i klienta.
 Schedule::command('hub:demo-expiry')->everyMinute()->withoutOverlapping();
+
+// Helpdesk: poczta ze skrzynki pomocy (IMAP) co 2 minuty, odpowiedzi z kolejki co minutę (włączniki w .env).
+Schedule::command('hub:helpdesk-fetch')->everyTwoMinutes()->withoutOverlapping(10);
+Schedule::command('hub:helpdesk-send')->everyMinute()->withoutOverlapping(10);

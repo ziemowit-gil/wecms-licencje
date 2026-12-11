@@ -2,6 +2,9 @@
 
 namespace App\Providers;
 
+use App\Hub\Tickets\ImapMailbox;
+use App\Hub\Tickets\Mailbox;
+use Illuminate\Pagination\Paginator;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -11,7 +14,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(Mailbox::class, fn () => new ImapMailbox((array) config('helpdesk.imap')));
     }
 
     /**
@@ -19,7 +22,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        \Illuminate\Pagination\Paginator::defaultView('partials.pagination');
+        Paginator::defaultView('partials.pagination');
         //
     }
 }

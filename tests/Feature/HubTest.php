@@ -2,7 +2,10 @@
 
 namespace Tests\Feature;
 
+use App\Hub\Helpdesk;
+use App\Hub\Invoicing;
 use App\Hub\OrderService;
+use App\Hub\SiteHealth;
 use App\Models\Customer;
 use App\Models\Order;
 use App\Models\Product;
@@ -10,6 +13,7 @@ use App\Models\Site;
 use App\Models\Subscription;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Http;
 use Tests\TestCase;
 
 class HubTest extends TestCase
@@ -168,9 +172,9 @@ class HubTest extends TestCase
     public function test_p24_notification_marks_order_paid(): void
     {
         config(['hub.p24' => ['merchant_id' => '1000', 'pos_id' => '1000', 'crc' => 'abc', 'api_key' => 'k', 'sandbox' => true]]);
-        \Illuminate\Support\Facades\Http::fake([
-            'sandbox.przelewy24.pl/api/v1/transaction/register' => \Illuminate\Support\Facades\Http::response(['data' => ['token' => 'TOK']]),
-            'sandbox.przelewy24.pl/api/v1/transaction/verify' => \Illuminate\Support\Facades\Http::response(['data' => ['status' => 'success']]),
+        Http::fake([
+            'sandbox.przelewy24.pl/api/v1/transaction/register' => Http::response(['data' => ['token' => 'TOK']]),
+            'sandbox.przelewy24.pl/api/v1/transaction/verify' => Http::response(['data' => ['status' => 'success']]),
         ]);
         $site = $this->site();
         $order = app(OrderService::class)->create($site, [Product::where('code', 'hosting-s89')->first()], 'cms');
@@ -240,7 +244,7 @@ class HubTest extends TestCase
             'health' => ['http' => 500, 'ms' => 120, 'ssl_expires_at' => now()->addDays(3)->toAtomString(), 'error' => null], 'health_checked_at' => now()])->save();
         $other = Site::create(['customer_id' => $site->customer_id, 'name' => 'Druga', 'domain' => 'druga.example.org', 'hosting' => 'own']);
         $other->forceFill(['last_report' => ['cms_version' => '0.13.2']])->save();
-        \App\Hub\SiteHealth::forgetLatest();
+        SiteHealth::forgetLatest();
 
         $texts = collect($site->fresh()->issues())->pluck('text')->implode(' | ');
         $this->assertStringContainsString('nie zgłasza się', $texts);
@@ -257,7 +261,7 @@ class HubTest extends TestCase
     public function test_helpdesk_sync_matches_customers(): void
     {
         config(['hub.helpdesk.url' => 'https://helpdesk.test', 'hub.helpdesk.token' => str_repeat('a', 48)]);
-        \Illuminate\Support\Facades\Http::fake(['helpdesk.test/*' => \Illuminate\Support\Facades\Http::response(['organizations' => [
+        Http::fake(['helpdesk.test/*' => Http::response(['organizations' => [
             ['id' => 1, 'code' => 'K-01', 'name' => 'Kreatywni', 'nip' => null, 'email' => null, 'website' => 'https://www.fundacja.example.org', 'url' => 'https://helpdesk.test/klienci/1',
                 'open_count' => 2, 'tickets' => [['number' => 'FEER-K01-003', 'subject' => 'Nie działa formularz', 'status' => 'active', 'updated_at' => now()->toIso8601String(), 'url' => 'https://helpdesk.test/conversation/9']], 'emails' => []],
             ['id' => 2, 'code' => 'K-02', 'name' => 'Inna', 'nip' => '123-456-78-90', 'email' => 'inna@example.org', 'website' => null, 'url' => 'https://helpdesk.test/klienci/2', 'open_count' => 0, 'tickets' => [], 'emails' => []],
@@ -266,7 +270,7 @@ class HubTest extends TestCase
         $byNip = Customer::create(['name' => 'Inna', 'nip' => '1234567890']);
         $none = Customer::create(['name' => 'Nikt', 'email' => 'nikt@example.org']);
 
-        $r = \App\Hub\Helpdesk::sync();
+        $r = Helpdesk::sync();
         $this->assertSame(2, $r['matched']);
         $this->assertSame('K-01', $site->customer->fresh()->helpdesk_code);
         $this->assertSame(2, $site->customer->fresh()->openTickets());
@@ -274,8 +278,7 @@ class HubTest extends TestCase
         $this->assertNull($none->fresh()->helpdesk);
 
         $this->actingAs(User::factory()->create());
-        $this->get(route('customers.show', $site->customer))->assertOk()->assertSee('FEER-K01-003')->assertSee('Nie działa formularz');
-        $this->get(route('dashboard'))->assertOk()->assertSee('Otwarte zgłoszenia klientów');
+        $this->get(route('customers.show', $site->customer))->assertOk()->assertSee('FEER-K01-003')->assertSee('Nie działa formularz')->assertSee('Historia w FreeScout');
     }
 
     public function test_invoices_local_and_documents(): void
@@ -296,20 +299,20 @@ class HubTest extends TestCase
         $second = app(OrderService::class)->create($site, [Product::where('code', 'support')->first()]);
         app(OrderService::class)->markPaid($second, 'transfer');
         $this->assertSame('FSP/CMS/2/'.now()->year, $second->fresh()->invoice_number);
-        $this->assertSame(['ul. Długa 5', '31-000', 'Kraków'], \App\Hub\Invoicing::splitAddress("ul. Długa 5\n31-000 Kraków"));
+        $this->assertSame(['ul. Długa 5', '31-000', 'Kraków'], Invoicing::splitAddress("ul. Długa 5\n31-000 Kraków"));
     }
 
     public function test_invoice_in_fakturownia(): void
     {
         config(['hub.fakturownia' => ['domain' => 'feer', 'token' => 'tok']]);
-        \Illuminate\Support\Facades\Http::fake(['feer.fakturownia.pl/*' => \Illuminate\Support\Facades\Http::response(['id' => 555, 'number' => 'FV 12/2026', 'view_url' => 'https://feer.fakturownia.pl/invoice/abc'], 201)]);
+        Http::fake(['feer.fakturownia.pl/*' => Http::response(['id' => 555, 'number' => 'FV 12/2026', 'view_url' => 'https://feer.fakturownia.pl/invoice/abc'], 201)]);
         $order = app(OrderService::class)->create($this->site(), [Product::where('code', 'hosting-s89')->first()]);
         app(OrderService::class)->markPaid($order, 'p24');
         $order->refresh();
 
         $this->assertSame('FV 12/2026', $order->invoice_number);
         $this->assertSame('555', $order->invoice_external_id);
-        \Illuminate\Support\Facades\Http::assertSent(fn ($r) => $r['invoice']['payment_type'] === 'online' && $r['invoice']['positions'][0]['total_price_gross'] === '1230.00');
+        Http::assertSent(fn ($r) => $r['invoice']['payment_type'] === 'online' && $r['invoice']['positions'][0]['total_price_gross'] === '1230.00');
         $this->get(route('pay.document', [$order->pay_token, 'faktura']))->assertRedirect('https://feer.fakturownia.pl/invoice/abc');
     }
 }

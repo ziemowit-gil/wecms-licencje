@@ -20,6 +20,11 @@ class Customer extends Model
         return (int) ($this->helpdesk['open_count'] ?? 0);
     }
 
+    public function tickets(): HasMany
+    {
+        return $this->hasMany(Ticket::class)->latest('last_message_at')->latest('id');
+    }
+
     public function licenses(): HasMany
     {
         return $this->hasMany(License::class)->latest('issued_on')->latest('id');

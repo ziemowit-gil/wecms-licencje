@@ -20,8 +20,16 @@
         </dl>
     </div>
 
+    <h2>Zgłoszenia</h2>
+    @if ($tickets->isEmpty())
+        <p class="muted">Klient nie ma zgłoszeń w helpdesku.</p>
+    @else
+        @include('tickets._table', ['tickets' => $tickets, 'caption' => 'Zgłoszenia klienta', 'hideCustomer' => true])
+        <p><a href="{{ route('tickets.index', ['stan' => 'wszystkie', 'klient' => $customer->id]) }}">Wszystkie zgłoszenia klienta</a></p>
+    @endif
+
     @if (\App\Hub\Helpdesk::configured())
-        <h2>Helpdesk</h2>
+        <h2>Historia w FreeScout</h2>
         @if ($customer->helpdesk)
             <p><a href="{{ $customer->helpdesk['url'] }}" rel="noopener">{{ $customer->helpdesk['code'] }} — {{ $customer->helpdesk['name'] }}</a>
                 — otwarte zgłoszenia: <strong>{{ $customer->openTickets() }}</strong>
@@ -49,7 +57,7 @@
         @endif
         <form method="post" action="{{ route('customers.helpdesk-sync') }}" style="margin-bottom:1.5rem">
             @csrf
-            <button type="submit" class="btn secondary">Odśwież z helpdesku</button>
+            <button type="submit" class="btn secondary">Odśwież z FreeScout</button>
         </form>
     @endif
 

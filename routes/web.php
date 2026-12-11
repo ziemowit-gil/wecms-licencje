@@ -14,6 +14,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SubscriptionController;
+use App\Http\Controllers\TicketController;
 use Illuminate\Support\Facades\Route;
 
 // Publiczna strona płatności (link z CMS / e-maila) — token zamówienia zamiast logowania.
@@ -43,6 +44,15 @@ Route::middleware('auth')->group(function () {
     Route::post('korespondencja', [CampaignController::class, 'store'])->middleware('throttle:10,1')->name('campaigns.store');
     Route::get('korespondencja/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
     Route::post('korespondencja/{campaign}/wyslij', [CampaignController::class, 'sendNow'])->middleware('throttle:20,1')->name('campaigns.send-now');
+
+    Route::get('helpdesk', [TicketController::class, 'index'])->name('tickets.index');
+    Route::get('helpdesk/{ticket}', [TicketController::class, 'show'])->whereNumber('ticket')->name('tickets.show');
+    Route::post('helpdesk/{ticket}/odpowiedz', [TicketController::class, 'reply'])->middleware('throttle:30,1')->name('tickets.reply');
+    Route::post('helpdesk/{ticket}/notatka', [TicketController::class, 'note'])->name('tickets.note');
+    Route::post('helpdesk/{ticket}/stan', [TicketController::class, 'status'])->name('tickets.status');
+    Route::post('helpdesk/{ticket}/przypisz', [TicketController::class, 'assign'])->name('tickets.assign');
+    Route::post('helpdesk/wiadomosc/{message}/ponow', [TicketController::class, 'retry'])->name('tickets.retry');
+    Route::get('helpdesk/zalacznik/{attachment}', [TicketController::class, 'attachment'])->name('tickets.attachment');
 
     Route::post('klienci/helpdesk', [CustomerController::class, 'helpdeskSync'])->name('customers.helpdesk-sync');
     Route::resource('klienci', CustomerController::class)

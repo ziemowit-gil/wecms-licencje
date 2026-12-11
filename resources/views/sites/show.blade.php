@@ -116,8 +116,10 @@
                     <dt>Sprawdzono</dt><dd>{{ $site->health_checked_at?->format('d.m.Y H:i') }}</dd>
                 @endif
                 <dt>Token API</dt><dd>{{ $site->token_hint ? 'kończy się na …'.$site->token_hint : 'brak' }}</dd>
+                @php($siteTickets = $site->tickets()->active()->count())
+                <dt>Zgłoszenia</dt><dd><a href="{{ route('tickets.index', ['stan' => 'aktywne', 'witryna' => $site->id]) }}">aktywne: {{ $siteTickets }}</a></dd>
                 @if ($site->customer->helpdesk)
-                    <dt>Helpdesk</dt><dd><a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->helpdesk['code'] }}</a>, otwarte zgłoszenia: {{ $site->customer->openTickets() }}</dd>
+                    <dt>FreeScout</dt><dd><a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->helpdesk['code'] }}</a>, otwarte zgłoszenia: {{ $site->customer->openTickets() }}</dd>
                 @endif
             </dl>
             <div class="actions" style="margin-top:1rem">
@@ -133,6 +135,17 @@
             </div>
         </section>
     </div>
+
+    <section aria-labelledby="tickets-h" style="margin-top:1rem">
+        <h2 id="tickets-h">Zgłoszenia</h2>
+        @php($siteTicketList = $site->tickets()->with('customer', 'subscription.product')->limit(10)->get())
+        @if ($siteTicketList->isEmpty())
+            <p class="muted">Brak zgłoszeń dotyczących tej witryny.</p>
+        @else
+            @include('tickets._table', ['tickets' => $siteTicketList, 'caption' => 'Zgłoszenia dotyczące witryny', 'hideCustomer' => true])
+            <p><a href="{{ route('tickets.index', ['stan' => 'wszystkie', 'witryna' => $site->id]) }}">Wszystkie zgłoszenia witryny</a></p>
+        @endif
+    </section>
 
     <section class="card" aria-labelledby="demo-h" style="margin-top:1rem">
         <h2 id="demo-h" style="margin-top:0">Wersja demo</h2>

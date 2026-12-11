@@ -48,7 +48,12 @@
     @endif
 
     <h2>Helpdesk</h2>
-    <p>{{ \App\Hub\Helpdesk::configured() ? 'Połączony z '.config('hub.helpdesk.url').' — numery klientów i otwarte zgłoszenia odświeżają się co 15 minut.' : 'Niepołączony (HUB_HELPDESK_URL, HUB_HELPDESK_TOKEN).' }}</p>
+    <p>Skrzynka {{ config('helpdesk.address') ?: '(HELPDESK_ADDRESS nieustawiony)' }}:
+        <span class="dot {{ config('helpdesk.fetch_enabled') ? 'dot-ok' : 'dot-muted' }}">pobieranie {{ config('helpdesk.fetch_enabled') ? 'włączone' : 'wyłączone' }}</span>,
+        <span class="dot {{ config('helpdesk.send_enabled') ? 'dot-ok' : 'dot-muted' }}">wysyłka {{ config('helpdesk.send_enabled') ? 'włączona' : 'wyłączona' }}</span>
+        ({{ config('helpdesk.smtp.host') ? 'SMTP '.config('helpdesk.smtp.host') : 'domyślny mailer, nadawca '.config('mail.from.address') }}).
+        Pocztę pobiera <code>hub:helpdesk-fetch</code> co 2 minuty, odpowiedzi wysyła <code>hub:helpdesk-send</code> co minutę.</p>
+    <p>FreeScout (historia zgłoszeń sprzed przełączenia): {{ \App\Hub\Helpdesk::configured() ? 'połączony z '.config('hub.helpdesk.url').', odświeżanie co 15 minut.' : 'niepołączony.' }}</p>
 
     <h2>Sprawdzanie licencji online</h2>
     <p>Instalacje mogą pytać o stan klucza (unieważnienie, zastąpienie):</p>

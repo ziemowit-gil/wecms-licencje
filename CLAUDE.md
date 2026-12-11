@@ -17,3 +17,13 @@ Docelowo: https://cmslicense.feer.org.pl (hosting z `php84`).
 - Brak rejestracji — konta: `php artisan licencje:user email --name=…`.
 - UI po polsku, WCAG (etykiety, aria-describedby dla błędów, kontrast ≥ 4,5:1), płasko, kolory FEER.
 - Commity: Conventional Commits po polsku, bez linii Co-Authored-By.
+
+## Helpdesk (od 11.12.2026)
+
+Zgłoszenia ze skrzynki pomocy (`tickets`, `ticket_messages`, `ticket_attachments`, `helpdesk_mailbox_state`), panel `/helpdesk`.
+- Poczta: `hub:helpdesk-fetch` (co 2 min, `App\Hub\Tickets\Inbox` + `ImapMailbox` na ext-imap, parser `MimeMessage`). Pierwsze
+  uruchomienie bez `--od=RRRR-MM-DD` tylko zapamiętuje ostatni UID. Wątek: In-Reply-To/References → `[#123]` w temacie (ten sam
+  nadawca/domena/klient) → „Re:” tego nadawcy z 30 dni. Klient: wcześniejsze zgłoszenie z adresu → `customers.email` → domena witryny.
+- Wysyłka tylko z crona: `hub:helpdesk-send` (`Outbox`, kolejka `ticket_messages.delivery`), bo PHP strony na s89 nie ma proc_open.
+- Włączniki `HELPDESK_FETCH_ENABLED`, `HELPDESK_SEND_ENABLED` (config/helpdesk.php). Testy: `HelpdeskTest` (IMAP = atrapa `Mailbox`).
+- Stare wiązanie z FreeScout (`App\Hub\Helpdesk`, `hub:helpdesk-sync`) zostaje jako „Historia w FreeScout” na karcie klienta.

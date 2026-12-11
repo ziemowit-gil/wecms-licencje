@@ -9,6 +9,7 @@ use App\Models\License;
 use App\Models\Order;
 use App\Models\Site;
 use App\Models\Subscription;
+use App\Models\Ticket;
 
 class DashboardController extends Controller
 {
@@ -30,8 +31,7 @@ class DashboardController extends Controller
             'attention' => Site::with('customer')->orderBy('name')->get()
                 ->map(fn (Site $s) => ['site' => $s, 'issues' => array_values(array_filter($s->issues(), fn ($i) => $i['level'] !== 'info'))])
                 ->filter(fn ($r) => $r['issues'] !== [])->values(),
-            'openTickets' => (int) Customer::whereNotNull('helpdesk')->get()->sum(fn (Customer $c) => $c->openTickets()),
-            'helpdeskOn' => \App\Hub\Helpdesk::configured(),
+            'openTickets' => Ticket::where('status', 'open')->count(),
             'staleSites' => Site::whereNotNull('api_token_hash')->where(fn ($q) => $q->whereNull('last_seen_at')->orWhere('last_seen_at', '<', now()->subDays(3)))->orderBy('name')->get(),
         ]);
     }

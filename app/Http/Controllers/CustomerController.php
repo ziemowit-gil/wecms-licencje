@@ -2,15 +2,20 @@
 
 namespace App\Http\Controllers;
 
+use App\Hub\CustomerFilter;
+use App\Hub\Helpdesk;
 use App\Models\Activity;
 use App\Models\Customer;
+use App\Models\MailTemplate;
+use App\Models\Product;
+use App\Models\Site;
 use Illuminate\Http\Request;
 
 class CustomerController extends Controller
 {
     public function index(Request $request)
     {
-        $filter = new \App\Hub\CustomerFilter($request->query());
+        $filter = new CustomerFilter($request->query());
 
         return view('customers.index', [
             'filter' => $filter,
@@ -19,9 +24,9 @@ class CustomerController extends Controller
                 ->orderBy('name')
                 ->paginate(50)
                 ->withQueryString(),
-            'servers' => \App\Models\Site::whereNotNull('server')->where('server', '!=', '')->distinct()->orderBy('server')->pluck('server'),
-            'products' => \App\Models\Product::orderBy('sort')->orderBy('name')->get(['id', 'name']),
-            'templates' => \App\Models\MailTemplate::orderBy('sort')->orderBy('name')->get(),
+            'servers' => Site::whereNotNull('server')->where('server', '!=', '')->distinct()->orderBy('server')->pluck('server'),
+            'products' => Product::orderBy('sort')->orderBy('name')->get(['id', 'name']),
+            'templates' => MailTemplate::orderBy('sort')->orderBy('name')->get(),
         ]);
     }
 
@@ -43,6 +48,7 @@ class CustomerController extends Controller
         return view('customers.show', [
             'customer' => $customer->load('licenses', 'sites', 'orders.site', 'orders.customer'),
             'mails' => $customer->mails()->with('campaign.user', 'site')->limit(50)->get(),
+            'tickets' => $customer->tickets()->with('site', 'subscription.product')->limit(20)->get(),
         ]);
     }
 
@@ -50,7 +56,7 @@ class CustomerController extends Controller
     public function helpdeskSync()
     {
         try {
-            $r = \App\Hub\Helpdesk::sync();
+            $r = Helpdesk::sync();
         } catch (\Throwable $e) {
             return back()->with('error', 'Helpdesk: '.$e->getMessage());
         }

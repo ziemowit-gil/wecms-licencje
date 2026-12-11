@@ -22,9 +22,7 @@
         <a class="stat" href="{{ route('orders.index', ['status' => 'pending']) }}"><span class="num">{{ $pendingOrders->count() }}</span><span class="label">Płatności do zapłaty</span></a>
         <a class="stat" href="{{ route('orders.index', ['status' => 'pending']) }}"><span class="num" style="font-size:1.4rem">{{ \App\Hub\Money::format((int) $pendingOrders->sum('total_gross')) }}</span><span class="label">Do zapłaty brutto</span></a>
         <a class="stat" href="{{ route('sites.index') }}"><span class="num">{{ $expiringSubs->count() }}</span><span class="label">Usługi do odnowienia</span></a>
-        @if ($helpdeskOn)
-            <a class="stat" href="{{ rtrim(config('hub.helpdesk.url'), '/') }}" rel="noopener"><span class="num">{{ $openTickets }}</span><span class="label">Otwarte zgłoszenia klientów</span></a>
-        @endif
+        <a class="stat" href="{{ route('tickets.index', ['stan' => 'open']) }}"><span class="num">{{ $openTickets }}</span><span class="label">Zgłoszenia czekające na odpowiedź</span></a>
     </div>
 
     <h2>Wymaga uwagi</h2>
