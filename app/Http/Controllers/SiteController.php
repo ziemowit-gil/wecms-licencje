@@ -185,11 +185,12 @@ class SiteController extends Controller
         ], [], ['demo_until' => 'data ważności']);
         $previous = $site->demo_until?->format('d.m.Y');
         $site->extendDemo($data['mode'], $data['demo_until'] ?? null);
-        $sent = \App\Hub\DemoNotifier::extended($site, $previous);
+        // Mail wysyła cron (hub:demo-expiry co minutę): sendmail wymaga proc_open, wyłączonego w PHP strony na s89.
+        $site->forceFill(['demo_extend_notice' => $previous ?? '-'])->save();
         $until = $site->demo_until->format('d.m.Y');
-        Activity::log("Wersja demo {$site->domain} przedłużona do {$until}".($previous ? " (było {$previous})" : '').'. Mail: '.($sent ? implode(', ', $sent) : 'nie wysłano').'.', site: $site);
+        Activity::log("Wersja demo {$site->domain} przedłużona do {$until}".($previous ? " (było {$previous})" : '').'.', site: $site);
 
-        $status = "Wersja demo ważna do {$until}. ".($sent ? 'Mail wysłany do: '.implode(', ', $sent).'.' : 'Mail nie został wysłany (brak adresu albo błąd poczty).');
+        $status = "Wersja demo ważna do {$until}. Mail do klienta i administratora pójdzie w ciągu minuty.";
         if (! $site->demo_enabled) {
             $status .= ' Uwaga: logowanie do wersji demo jest wyłączone.';
         }

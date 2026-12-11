@@ -29,127 +29,185 @@
         </div>
     @endif
 
+    @php($issues = $site->issues())
+    @php($http = $site->health['http'] ?? null)
+    @php($nextSub = $site->subscriptions->whereNull('cancelled_at')->whereNotNull('expires_on')->sortBy('expires_on')->first())
+    <ul class="summary" aria-label="Najważniejsze">
+        <li>
+            <span class="summary-label">Połączenie z CMS</span>
+            <span class="dot dot-{{ $site->connectionState() === 'connected' ? 'ok' : 'warn' }}">{{ $site->connectionLabel() }}</span>
+        </li>
+        <li>
+            <span class="summary-label">Strona</span>
+            <span class="dot dot-{{ $http === null ? 'muted' : (($http >= 200 && $http < 400) || $http === 401 ? 'ok' : 'danger') }}">{{ $site->health ? \App\Hub\SiteHealth::httpLabel($http) : 'jeszcze nie sprawdzona' }}</span>
+        </li>
+        <li>
+            <span class="summary-label">Wersja demo</span>
+            @if (! $site->demo_login || ! $site->demo_enabled)
+                <span class="dot dot-muted">wyłączona</span>
+            @elseif ($site->demoExpired())
+                <span class="dot dot-danger">straciła ważność {{ $site->demo_until->format('d.m.Y') }}</span>
+            @elseif ($site->demo_until)
+                <span class="dot dot-{{ today()->diffInDays($site->demo_until) < 7 ? 'warn' : 'ok' }}">ważna do {{ $site->demo_until->format('d.m.Y') }}</span>
+            @else
+                <span class="dot dot-ok">włączona, bez terminu</span>
+            @endif
+        </li>
+        <li>
+            <span class="summary-label">Usługi</span>
+            @if ($site->permanent)
+                <span class="dot dot-ok">pełna wersja na stałe</span>
+            @elseif ($nextSub)
+                <span class="dot dot-{{ ['expired' => 'danger', 'expiring' => 'warn'][$nextSub->status()] ?? 'ok' }}">najbliższy koniec {{ $nextSub->expires_on->format('d.m.Y') }}</span>
+            @else
+                <span class="dot dot-muted">brak usług z terminem</span>
+            @endif
+        </li>
+    </ul>
+
+    <nav class="section-nav" aria-label="Sekcje karty witryny">
+        <a href="#dane-h">Dane</a>
+        <a href="#stan-h">Połączenie i stan</a>
+        <a href="#demo-h">Wersja demo</a>
+        <a href="#mails-h">Maile do klienta</a>
+        <a href="#uslugi">Usługi i licencje</a>
+        <a href="#samodzielna">Samodzielna administracja</a>
+        <a href="#paczka">Paczka</a>
+        <a href="#klucze">Klucze</a>
+        <a href="#platnosci">Płatności</a>
+    </nav>
+
     <div class="two-col">
-        <div class="card">
-            <h2 style="margin-top:0">Dane</h2>
+        <section class="card" aria-labelledby="dane-h">
+            <h2 id="dane-h" style="margin-top:0">Dane</h2>
             <dl class="details">
                 <dt>Klient</dt><dd><a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->name }}</a></dd>
                 <dt>Domena</dt><dd><a href="https://{{ $site->domain }}" rel="noopener">{{ $site->domain }}</a></dd>
-                @if ($site->permanent)<dt>Wersja</dt><dd><strong class="status status-active">Pełna na stałe</strong> — nasza instalacja, bez licencji i płatności</dd>@endif
+                @if ($site->permanent)<dt>Wersja</dt><dd>Pełna na stałe — nasza instalacja, bez licencji i płatności</dd>@endif
                 <dt>Hosting</dt><dd>{{ $site->hostingLabel() }}@if ($site->server) — {{ $site->server }}@endif</dd>
-                @if ($site->path)<dt>Katalog</dt><dd><code>{{ $site->path }}</code></dd>@endif
+                @if ($site->path)<dt>Katalog</dt><dd><code class="wrap">{{ $site->path }}</code></dd>@endif
                 <dt>BIP podmiotu</dt><dd>{{ $site->bip_enabled ? 'uruchomiony' : 'nieaktywny' }}</dd>
                 @if ($site->branch)<dt>Gałąź</dt><dd>{{ $site->branch }}</dd>@endif
                 @if ($site->notes)<dt>Notatki</dt><dd>{!! nl2br(e($site->notes)) !!}</dd>@endif
             </dl>
-        </div>
-        <div class="card">
-            <h2 style="margin-top:0">Połączenie z CMS</h2>
-            <p><span class="status status-{{ $site->connectionState() }}">{{ $site->connectionLabel() }}</span>
-                @if ($site->last_seen_at) <span class="muted">— ostatnio {{ $site->last_seen_at->format('d.m.Y H:i') }}</span>@endif</p>
-            @if ($site->last_report)
-                <dl class="details">
-                    @foreach (['cms_version' => 'Wersja CMS', 'edition' => 'Edycja', 'edition_reason' => 'Skąd edycja', 'template' => 'Szablon', 'branch' => 'Gałąź', 'php' => 'PHP'] as $k => $label)
-                        @if (! empty($site->last_report[$k]))<dt>{{ $label }}</dt><dd>{{ $site->last_report[$k] }}</dd>@endif
-                    @endforeach
-                    @if (! empty($site->last_report['modules']))<dt>Aktywne moduły</dt><dd>{{ implode(', ', $site->last_report['modules']) }}</dd>@endif
-                </dl>
-            @endif
-            <form method="post" action="{{ route('sites.token', $site) }}"
-                  @if ($site->api_token_hash) data-confirm="Nowy token unieważni obecny (…{{ $site->token_hint }}). CMS trzeba będzie połączyć ponownie. Kontynuować?" @endif>
-                @csrf
-                <button type="submit" class="btn secondary">{{ $site->api_token_hash ? 'Wygeneruj nowy token' : 'Wygeneruj token API' }}</button>
-                @if ($site->token_hint)<span class="muted">obecny kończy się na …{{ $site->token_hint }}</span>@endif
-            </form>
-        </div>
-    </div>
+        </section>
 
-    @php($issues = $site->issues())
-    <div class="card">
-        <h2 style="margin-top:0">Stan instalacji</h2>
-        @if ($issues)
-            <ul class="issues">
-                @foreach ($issues as $issue)
-                    <li class="lvl-{{ $issue['level'] }}"><strong>{{ ['error' => 'Błąd', 'warn' => 'Uwaga', 'info' => 'Informacja'][$issue['level']] }}:</strong> {{ $issue['text'] }}</li>
-                @endforeach
-            </ul>
-        @else
-            <p class="status status-connected">Wszystko w porządku.</p>
-        @endif
-        @if ($site->health)
+        <section class="card" aria-labelledby="stan-h">
+            <h2 id="stan-h" style="margin-top:0">Połączenie i stan instalacji</h2>
+            @if ($issues)
+                <ul class="issues">
+                    @foreach ($issues as $issue)
+                        <li class="lvl-{{ $issue['level'] }}"><strong>{{ ['error' => 'Błąd', 'warn' => 'Uwaga', 'info' => 'Informacja'][$issue['level']] }}:</strong> {{ $issue['text'] }}</li>
+                    @endforeach
+                </ul>
+            @else
+                <p class="dot dot-ok">Wszystko w porządku.</p>
+            @endif
             <dl class="details">
-                <dt>Strona</dt><dd>{{ \App\Hub\SiteHealth::httpLabel($site->health['http'] ?? null) }}@if (! empty($site->health['ms'])), {{ $site->health['ms'] }} ms @endif</dd>
-                <dt>Certyfikat SSL</dt><dd>{{ ! empty($site->health['ssl_expires_at']) ? 'ważny do '.date('d.m.Y', strtotime($site->health['ssl_expires_at'])) : '—' }}</dd>
+                <dt>Ostatni kontakt</dt><dd>{{ $site->last_seen_at?->format('d.m.Y H:i') ?? '—' }}</dd>
                 @if (! empty($site->last_report['cms_version']))<dt>Wersja weCMS</dt><dd>{{ $site->last_report['cms_version'] }}@if (\App\Hub\SiteHealth::latestVersion()) <span class="muted">(najnowsza {{ \App\Hub\SiteHealth::latestVersion() }})</span>@endif</dd>@endif
-                <dt>Sprawdzono</dt><dd>{{ $site->health_checked_at?->format('d.m.Y H:i') }}</dd>
+                @foreach (['edition' => 'Edycja', 'edition_reason' => 'Skąd edycja', 'template' => 'Szablon', 'branch' => 'Gałąź w CMS', 'php' => 'PHP'] as $k => $label)
+                    @if (! empty($site->last_report[$k]))<dt>{{ $label }}</dt><dd>{{ $site->last_report[$k] }}</dd>@endif
+                @endforeach
+                @if (! empty($site->last_report['modules']))<dt>Aktywne moduły</dt><dd>{{ implode(', ', $site->last_report['modules']) }}</dd>@endif
+                @if ($site->health)
+                    <dt>Strona</dt><dd>{{ \App\Hub\SiteHealth::httpLabel($http) }}@if (! empty($site->health['ms'])), {{ $site->health['ms'] }} ms @endif</dd>
+                    <dt>Certyfikat SSL</dt><dd>{{ ! empty($site->health['ssl_expires_at']) ? 'ważny do '.date('d.m.Y', strtotime($site->health['ssl_expires_at'])) : '—' }}</dd>
+                    <dt>Sprawdzono</dt><dd>{{ $site->health_checked_at?->format('d.m.Y H:i') }}</dd>
+                @endif
+                <dt>Token API</dt><dd>{{ $site->token_hint ? 'kończy się na …'.$site->token_hint : 'brak' }}</dd>
+                @if ($site->customer->helpdesk)
+                    <dt>Helpdesk</dt><dd><a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->helpdesk['code'] }}</a>, otwarte zgłoszenia: {{ $site->customer->openTickets() }}</dd>
+                @endif
             </dl>
-        @endif
-        <form method="post" action="{{ route('sites.check', $site) }}">
-            @csrf
-            <button type="submit" class="btn secondary">Sprawdź teraz</button>
-        </form>
-        @if ($site->customer->helpdesk)
-            <p style="margin-top:1rem">Helpdesk: <a href="{{ route('customers.show', $site->customer) }}">{{ $site->customer->helpdesk['code'] }}</a> — otwarte zgłoszenia: <strong>{{ $site->customer->openTickets() }}</strong></p>
-        @endif
+            <div class="actions" style="margin-top:1rem">
+                <form method="post" action="{{ route('sites.check', $site) }}" class="inline-form">
+                    @csrf
+                    <button type="submit" class="btn secondary">Sprawdź teraz</button>
+                </form>
+                <form method="post" action="{{ route('sites.token', $site) }}" class="inline-form"
+                      @if ($site->api_token_hash) data-confirm="Nowy token unieważni obecny (…{{ $site->token_hint }}). CMS trzeba będzie połączyć ponownie. Kontynuować?" @endif>
+                    @csrf
+                    <button type="submit" class="btn secondary">{{ $site->api_token_hash ? 'Wygeneruj nowy token' : 'Wygeneruj token API' }}</button>
+                </form>
+            </div>
+        </section>
     </div>
 
     <section class="card" aria-labelledby="demo-h" style="margin-top:1rem">
         <h2 id="demo-h" style="margin-top:0">Wersja demo</h2>
-        <p class="muted">Zamiast okienka HTTP Basic odwiedzający widzi stronę „To jest wersja demo” i wpisuje login i hasło.
-            Po zapisie CMS pobiera zmianę od razu (albo przy najbliższej synchronizacji).</p>
-        @if ($site->demo_login)
-            <dl class="details">
-                <dt>Stan</dt><dd>{{ $site->demo_enabled ? 'włączona' : 'wyłączona' }}@if (isset($site->last_report['demo_gate'])) <span class="muted">(CMS: {{ $site->last_report['demo_gate'] ? 'strona logowania działa' : 'bez logowania' }})</span>@endif</dd>
-                <dt>Login</dt><dd><code>{{ $site->demo_login }}</code></dd>
-                <dt>Pasek na stronie</dt><dd>{{ filled($site->demo_bar) ? '„'.$site->demo_bar.'”' : 'bez paska' }}</dd>
-                <dt>Hasło</dt><dd><span data-mask aria-hidden="true">••••••••</span><code data-secret hidden>{{ $site->demo_password }}</code>
-                    <button type="button" class="link-btn" data-reveal aria-pressed="false" style="margin-left:.5rem">Pokaż hasło</button></dd>
-                <dt>Ważna do</dt><dd>
-                    @if (! $site->demo_until)
-                        bez terminu
-                    @elseif ($site->demoExpired())
-                        <strong style="color:var(--danger)">{{ $site->demo_until->format('d.m.Y') }} — demo straciło ważność</strong>
-                    @else
-                        {{ $site->demo_until->format('d.m.Y') }} <span class="muted">(zostało dni: {{ (int) today()->diffInDays($site->demo_until) + 1 }})</span>
-                    @endif
-                </dd>
-            </dl>
+        <p class="muted">Odwiedzający widzi stronę „To jest wersja demo” i wpisuje login i hasło. Po terminie widzi „Demo straciło ważność”.
+            Zmiany CMS pobiera od razu albo przy najbliższej synchronizacji.</p>
+        <div class="two-col">
+            <div>
+                <h3 class="sub-h">Dostęp</h3>
+                @if ($site->demo_login)
+                    <dl class="details">
+                        <dt>Stan</dt><dd>
+                            @if (! $site->demo_enabled)
+                                <span class="dot dot-muted">wyłączona</span>
+                            @elseif ($site->demoExpired())
+                                <span class="dot dot-danger">straciła ważność</span>
+                            @else
+                                <span class="dot dot-ok">włączona</span>
+                            @endif
+                            @if (isset($site->last_report['demo_gate'])) <span class="muted">(CMS: {{ $site->last_report['demo_gate'] ? 'strona logowania działa' : 'bez logowania' }})</span>@endif
+                        </dd>
+                        <dt>Ważna do</dt><dd>
+                            @if (! $site->demo_until)
+                                bez terminu
+                            @elseif ($site->demoExpired())
+                                <strong style="color:var(--danger)">{{ $site->demo_until->format('d.m.Y') }}</strong>
+                            @else
+                                <strong>{{ $site->demo_until->format('d.m.Y') }}</strong> <span class="muted">(zostało dni: {{ (int) today()->diffInDays($site->demo_until) + 1 }})</span>
+                            @endif
+                        </dd>
+                        <dt>Login</dt><dd><code>{{ $site->demo_login }}</code></dd>
+                        <dt>Hasło</dt><dd><span data-mask aria-hidden="true">••••••••</span><code data-secret hidden>{{ $site->demo_password }}</code>
+                            <button type="button" class="link-btn" data-reveal aria-pressed="false" style="margin-left:.5rem">Pokaż hasło</button></dd>
+                        <dt>Pasek na stronie</dt><dd>{{ filled($site->demo_bar) ? '„'.$site->demo_bar.'”' : 'bez paska' }}</dd>
+                    </dl>
 
-            <form method="post" action="{{ route('sites.demo-extend', $site) }}" novalidate style="margin:1rem 0 1.5rem">
+                    <form method="post" action="{{ route('sites.demo-extend', $site) }}" novalidate class="extend-box">
+                        @csrf
+                        <h3 class="sub-h" style="margin-top:0">Przedłuż dostęp</h3>
+                        <div class="actions">
+                            <button type="submit" class="btn secondary" name="mode" value="7">+7 dni</button>
+                            <button type="submit" class="btn secondary" name="mode" value="14">+14 dni</button>
+                            <button type="submit" class="btn secondary" name="mode" value="month">+1 miesiąc</button>
+                        </div>
+                        <div class="actions" style="margin-top:.75rem;align-items:flex-end">
+                            <div>
+                                <label for="demo_until"><strong>Albo do dnia</strong></label><br>
+                                <input type="date" id="demo_until" name="demo_until" min="{{ today()->toDateString() }}"
+                                       value="{{ old('demo_until', $site->demo_until?->toDateString()) }}" aria-describedby="demo-extend-hint @error('demo_until') demo-until-error @enderror"
+                                       @error('demo_until') aria-invalid="true" @enderror>
+                                @error('demo_until')<span id="demo-until-error" class="error-text">{{ $message }}</span>@enderror
+                            </div>
+                            <button type="submit" class="btn secondary" name="mode" value="date">Ustaw datę</button>
+                        </div>
+                        <p class="muted" id="demo-extend-hint" style="margin:.75rem 0 0">Od obecnego terminu, a gdy minął albo go nie ma — od dziś.
+                            Mail dostaje klient{{ $site->customer?->email ? ' ('.$site->customer->email.')' : ' (brak adresu e-mail klienta)' }} i administrator.</p>
+                    </form>
+                @else
+                    <p class="muted">Wersja demo nie jest jeszcze ustawiona. Wpisz login i hasło obok.</p>
+                @endif
+            </div>
+
+            <form method="post" action="{{ route('sites.demo', $site) }}" novalidate>
                 @csrf
-                <h3 style="margin:0 0 .4rem">Przedłuż dostęp do wersji demo</h3>
-                <p class="muted" id="demo-extend-hint" style="margin-top:0">Liczone od obecnego terminu, a gdy minął albo go nie ma — od dziś. Po terminie odwiedzający widzą „Demo straciło ważność”.
-                    Mail o przedłużeniu dostaje klient{{ $site->customer?->email ? ' ('.$site->customer->email.')' : ' (brak adresu e-mail klienta)' }} i administrator.</p>
-                <div class="actions">
-                    <button type="submit" class="btn secondary" name="mode" value="7">+7 dni</button>
-                    <button type="submit" class="btn secondary" name="mode" value="14">+14 dni</button>
-                    <button type="submit" class="btn secondary" name="mode" value="month">+1 miesiąc</button>
-                </div>
-                <div class="actions" style="margin-top:.75rem;align-items:flex-end">
-                    <div>
-                        <label for="demo_until"><strong>Do dnia</strong></label><br>
-                        <input type="date" id="demo_until" name="demo_until" min="{{ today()->toDateString() }}"
-                               value="{{ old('demo_until', $site->demo_until?->toDateString()) }}" aria-describedby="demo-extend-hint @error('demo_until') demo-until-error @enderror"
-                               @error('demo_until') aria-invalid="true" @enderror>
-                        @error('demo_until')<span id="demo-until-error" class="error-text">{{ $message }}</span>@enderror
-                    </div>
-                    <button type="submit" class="btn secondary" name="mode" value="date">Ustaw datę</button>
-                </div>
-            </form>
-        @endif
-        <form method="post" action="{{ route('sites.demo', $site) }}" novalidate>
-            @csrf
-            <ul class="checks"><li><input type="checkbox" id="demo_enabled" name="demo_enabled" value="1" @checked(old('demo_enabled', $site->demo_login ? $site->demo_enabled : true))><label for="demo_enabled">Wymagaj logowania do wersji demo</label></li></ul>
-            <div class="two-col">
+                <h3 class="sub-h">Dane logowania i pasek</h3>
+                <ul class="checks"><li><input type="checkbox" id="demo_enabled" name="demo_enabled" value="1" @checked(old('demo_enabled', $site->demo_login ? $site->demo_enabled : true))><label for="demo_enabled">Wymagaj logowania do wersji demo</label></li></ul>
                 @include('partials.field', ['name' => 'demo_login', 'label' => 'Login', 'required' => true, 'value' => $site->demo_login, 'autocomplete' => 'off'])
                 @include('partials.field', ['name' => 'demo_password', 'label' => $site->demo_login ? 'Nowe hasło' : 'Hasło', 'required' => ! $site->demo_login, 'autocomplete' => 'new-password',
                     'hint' => $site->demo_login ? 'Puste = bez zmiany. Co najmniej 6 znaków.' : 'Co najmniej 6 znaków.'])
-            </div>
-            @include('partials.field', ['name' => 'demo_bar', 'label' => 'Napis paska na górze strony', 'value' => $site->demo_login ? $site->demo_bar : 'Wersja demo',
-                'hint' => 'Żółty pasek nad nagłówkiem każdej strony CMS, np. „Wersja demo”. Puste = bez paska. Ma pierwszeństwo przed APP_PREVIEW_BAR w .env CMS.'])
-            <button type="submit" class="btn">Zapisz dane wersji demo</button>
-        </form>
-        <h3 style="margin-bottom:.4rem">Konta demo w panelu CMS</h3>
+                @include('partials.field', ['name' => 'demo_bar', 'label' => 'Napis paska na górze strony', 'value' => $site->demo_login ? $site->demo_bar : 'Wersja demo',
+                    'hint' => 'Żółty pasek nad nagłówkiem każdej strony CMS. Puste = bez paska.'])
+                <button type="submit" class="btn">Zapisz dane wersji demo</button>
+            </form>
+        </div>
+
+        <h3 class="sub-h" style="margin-top:1.5rem">Konta demo w panelu CMS</h3>
         @if ($site->demo_accounts)
             <div class="table-wrap">
                 <table>
@@ -218,7 +276,7 @@
         @endif
     </section>
 
-    <h2>Usługi i licencje</h2>
+    <h2 id="uslugi">Usługi i licencje</h2>
     @if ($site->permanent)
         <p>Pełna wersja na stałe: to nasza instalacja, nie potrzebuje licencji ani odnowień.</p>
     @endif
@@ -328,7 +386,7 @@
         @endif
     </div>
 
-    <h2>Klucze licencji tej domeny</h2>
+    <h2 id="klucze">Klucze licencji tej domeny</h2>
     @if ($licenses->isEmpty())
         <p>Brak kluczy dla {{ $site->domain }}. <a href="{{ route('licenses.create', ['customer' => $site->customer_id]) }}">Wystaw klucz</a></p>
     @else
@@ -357,7 +415,7 @@
         </div>
     @endif
 
-    <h2>Płatności</h2>
+    <h2 id="platnosci">Płatności</h2>
     @include('orders.table', ['orders' => $orders, 'showSite' => false])
 
     <h2>Usuń witrynę</h2>

@@ -32,7 +32,10 @@ class DemoExpiryTest extends TestCase
         $this->actingAs(User::factory()->create());
 
         $this->post(route('sites.demo-extend', $site), ['mode' => '7'])->assertRedirect(route('sites.show', $site))
-            ->assertSessionHas('status', fn ($s) => str_contains($s, '18.12.2026') && str_contains($s, 'klient@example.org') && str_contains($s, 'admin@example.org'));
+            ->assertSessionHas('status', fn ($s) => str_contains($s, '18.12.2026') && str_contains($s, 'w ciągu minuty'));
+        $this->assertSame('-', $site->fresh()->demo_extend_notice);
+        $this->artisan('hub:demo-expiry')->expectsOutputToContain('klient@example.org, admin@example.org')->assertSuccessful();
+        $this->assertNull($site->fresh()->demo_extend_notice);
         $this->post(route('sites.demo-extend', $site), ['mode' => '14']);
         $this->assertSame('2027-01-01', $site->fresh()->demo_until->toDateString());
         $this->post(route('sites.demo-extend', $site), ['mode' => 'month']);
@@ -57,7 +60,7 @@ class DemoExpiryTest extends TestCase
         $this->artisan('hub:demo-expiry')->assertSuccessful();
         $this->artisan('hub:demo-expiry')->assertSuccessful();
         $this->assertNotNull($site->fresh()->demo_expired_notified_at);
-        $this->assertDatabaseCount('activities', 1);
+        $this->assertSame(1, \App\Models\Activity::where('description', 'like', '%straciła ważność%')->count());
 
         // Przedłużenie po terminie liczy od dziś i kasuje znacznik.
         $site->fresh()->extendDemo('7');

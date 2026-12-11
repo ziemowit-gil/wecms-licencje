@@ -250,7 +250,7 @@ class HubTest extends TestCase
         $this->assertStringContainsString('Certyfikat SSL wygasa', $texts);
 
         $this->get(route('dashboard'))->assertOk()->assertSee('Wymaga uwagi')->assertSee('błędem 500');
-        $this->get(route('sites.show', $site))->assertOk()->assertSee('Stan instalacji');
+        $this->get(route('sites.show', $site))->assertOk()->assertSee('Połączenie i stan instalacji')->assertSee('Najważniejsze', false);
         $this->get(route('sites.index'))->assertOk()->assertSee('uwag');
     }
 

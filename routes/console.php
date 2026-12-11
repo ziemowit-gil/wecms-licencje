@@ -17,5 +17,5 @@ Schedule::command('hub:ksef')->everyFiveMinutes()->withoutOverlapping();
 // Masowa korespondencja do klientów: kolejna partia co minutę.
 Schedule::command('hub:campaigns')->everyMinute()->withoutOverlapping();
 
-// Wersje demo po terminie: mail do administratora i klienta (raz).
-Schedule::command('hub:demo-expiry')->dailyAt('08:00');
+// Wersja demo: mail o przedłużeniu (co minutę, czeka z panelu) i o wygaśnięciu (raz) do administratora i klienta.
+Schedule::command('hub:demo-expiry')->everyMinute()->withoutOverlapping();
