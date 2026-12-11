@@ -271,7 +271,7 @@ final class MimeMessage
             $href = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
             $plain = preg_replace('#^mailto:#i', '', $href);
 
-            return $label === '' || $label === $plain || ! preg_match('#^(https?://|mailto:)#i', $href) ? ($label !== '' ? $label : $plain) : $label.' ('.$plain.')';
+            return $label === '' || $label === $plain || ! preg_match('#^(https?://|mailto:|\{[a-z_]+\}$)#i', $href) ? ($label !== '' ? $label : $plain) : $label.' ('.$plain.')';
         }, $html);
         $html = preg_replace('#<blockquote\b[^>]*>#i', "\n> ", $html);
         $html = preg_replace('#<br\s*/?>#i', "\n", $html);

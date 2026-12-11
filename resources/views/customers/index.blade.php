@@ -59,6 +59,7 @@
             <label for="mm-template" class="sr-only">Szablon maila</label>
             <select id="mm-template" name="template" required>
                 @foreach ($templates as $t)<option value="{{ $t->id }}">{{ $t->name }}</option>@endforeach
+                <option value="free">Dowolna treść (napiszę sam)</option>
             </select>
             <label for="mm-per-site" class="sr-only">Klient z kilkoma witrynami</label>
             <select id="mm-per-site" name="per_site">

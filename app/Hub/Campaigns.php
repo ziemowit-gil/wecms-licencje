@@ -7,9 +7,11 @@ use App\Models\Customer;
 use App\Models\MailCampaign;
 use App\Models\MailCampaignRecipient;
 use App\Models\MailTemplate;
+use App\Models\Site;
 use App\Models\User;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -26,7 +28,7 @@ class Campaigns
 
     /**
      * @param  Collection<int, Customer>  $customers
-     * @return Collection<int, array{customer: Customer, site: ?\App\Models\Site, email: ?string, status: string, reason: ?string, mail: ?array}>
+     * @return Collection<int, array{customer: Customer, site: ?Site, email: ?string, status: string, reason: ?string, mail: ?array}>
      */
     public static function plan(MailTemplate $template, Collection $customers, CustomerFilter $filter, string $perSite, ?string $signature = null): Collection
     {
@@ -40,6 +42,17 @@ class Campaigns
             if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
                 $plan->push(['customer' => $customer, 'site' => $sites->first(), 'email' => $email ?: null, 'status' => 'skipped',
                     'reason' => $email === '' ? 'klient nie ma adresu e-mail' : 'nieprawidłowy adres e-mail', 'mail' => null]);
+
+                continue;
+            }
+            if ($sites->isEmpty() && $template->getAttribute('format') === 'html') {
+                // Dowolna treść idzie też do klientów bez witryny (pola witryny zostają puste).
+                $blank = (new Site)->setRelation('customer', $customer);
+                $mail = MailTemplates::render($template, $blank, $signature);
+                $plan->push(['customer' => $customer, 'site' => null, 'email' => $email,
+                    'status' => $mail['missing'] ? 'skipped' : 'pending',
+                    'reason' => $mail['missing'] ? 'brak danych: '.implode(', ', array_map(fn ($f) => '{'.$f.'}', $mail['missing'])) : null,
+                    'mail' => $mail]);
 
                 continue;
             }
@@ -67,7 +80,7 @@ class Campaigns
     {
         $campaign = MailCampaign::create([
             'mail_template_id' => $template->id,
-            'template_name' => $template->name,
+            'template_name' => $template->getAttribute('format') === 'html' ? 'Dowolna treść: '.Str::limit((string) $template->subject, 200) : $template->name,
             'user_id' => $user?->id,
             'filters' => ['values' => $filter->values, 'label' => $filter->describe()],
             'scope' => $scope,

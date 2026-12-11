@@ -11,9 +11,8 @@ use App\Models\Product;
 use App\Models\Site;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
-use Illuminate\Mail\SentMessage;
-use Illuminate\Support\Facades\Event;
 use Illuminate\Mail\Events\MessageSent;
+use Illuminate\Support\Facades\Event;
 use Tests\TestCase;
 
 class CampaignTest extends TestCase
@@ -163,5 +162,46 @@ class CampaignTest extends TestCase
         Event::assertDispatched(MessageSent::class, fn (MessageSent $e) => str_contains($e->message->getTextBody(), 'wysłana automatycznie')
             && str_contains($e->message->getHtmlBody(), 'wysłana automatycznie'));
         $this->assertSame(['Info a1.pl', 'Info beta.pl'], $campaign->recipients()->orderBy('id')->pluck('subject')->all());
+    }
+
+    public function test_free_content_mailing_with_editor_html(): void
+    {
+        Event::fake([MessageSent::class]);
+        config(['mail.default' => 'array']);
+        $this->actingAs(User::factory()->create(['name' => 'Jan Kowalski', 'email' => 'jan@feer.example']));
+        $alfa = $this->customer('Alfa', 'alfa@example.org', ['alfa.pl' => [], 'alfa2.pl' => []]);
+        $this->customer('Gamma', 'gamma@example.org');
+        $this->get(route('customers.index'))->assertSee('Dowolna treść (napiszę sam)');
+
+        $base = ['template' => 'free', 'scope' => 'filter'];
+        $this->get(route('campaigns.create', $base))->assertOk()->assertSee('Pokaż podgląd')->assertSee('{klient}')
+            ->assertSee('vendor/ckeditor5/ckeditor.js', false)->assertDontSee('Potwierdzam wysyłkę');
+        $this->post(route('campaigns.create'), $base + ['subject' => '', 'body' => '<p></p>'])->assertSessionHasErrors(['subject', 'body']);
+
+        $body = '<p>Dzień dobry <strong>{klient}</strong>,</p><p onclick="x()">zapraszamy <a href="{adres}">na stronę</a> i <a href="https://feer.org.pl">do nas</a>.</p><script>alert(1)</script>';
+        $params = $base + ['subject' => 'Nowości dla {klient}', 'body' => $body];
+        $preview = $this->post(route('campaigns.create'), $params)->assertOk()
+            ->assertSee('Podgląd dla: Alfa — alfa.pl')->assertSee('Nowości dla Alfa')->assertSee('<strong>Alfa</strong>', false)
+            ->assertSee('href="https://alfa.pl"', false)->assertDontSee('alert(1)', false)->assertDontSee('onclick', false);
+        // Jeden mail na klienta; klient bez witryny też dostaje mail, ale z polem {adres} jest pominięty.
+        $this->assertSame(1, $preview->viewData('toSend')->count());
+        $this->assertSame('brak danych: {adres}', $preview->viewData('skipped')->first()['reason']);
+
+        $this->post(route('campaigns.store'), $params + ['per_site' => 'first', 'expected' => 1, 'confirm' => 1])->assertRedirect();
+        $campaign = MailCampaign::firstOrFail();
+        $this->assertNull($campaign->mail_template_id);
+        $this->assertSame('Dowolna treść: Nowości dla {klient}', $campaign->template_name);
+        Event::assertDispatched(MessageSent::class, function (MessageSent $e) {
+            $email = $e->message;
+
+            return $email->getTo()[0]->getAddress() === 'alfa@example.org' && $email->getSubject() === 'Nowości dla Alfa'
+                && str_contains($email->getHtmlBody(), '<strong>Alfa</strong>') && ! str_contains($email->getHtmlBody(), 'script')
+                && str_contains($email->getTextBody(), 'na stronę (https://alfa.pl)');
+        });
+
+        // Bez pól witryny: mail idzie też do klienta bez witryny.
+        $plain = $base + ['subject' => 'Życzenia', 'body' => 'Wesołych Świąt, {klient}!'];
+        $preview = $this->post(route('campaigns.create'), $plain)->assertOk()->assertSee('Wesołych Świąt, Alfa!');
+        $this->assertSame(2, $preview->viewData('toSend')->count());
     }
 }

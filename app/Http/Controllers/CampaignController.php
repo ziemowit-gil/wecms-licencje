@@ -4,11 +4,15 @@ namespace App\Http\Controllers;
 
 use App\Hub\Campaigns;
 use App\Hub\CustomerFilter;
+use App\Hub\Tickets\HtmlSanitizer;
+use App\Hub\Tickets\MimeMessage;
 use App\Models\Customer;
 use App\Models\MailCampaign;
 use App\Models\MailTemplate;
 use Illuminate\Http\Request;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /** Masowa korespondencja: podgląd i potwierdzenie, historia wysyłek. */
 class CampaignController extends Controller
@@ -42,7 +46,12 @@ class CampaignController extends Controller
     public function create(Request $request)
     {
         [$template, $filter, $scope, $perSite, $customers] = $this->input($request);
-        $plan = Campaigns::plan($template, $customers, $filter, $perSite);
+        $free = $template->getAttribute('format') === 'html';
+        if ($free && $request->isMethod('post')) {
+            $this->validateFree($request);
+        }
+        $composing = $free && ($template->subject === '' || trim(MimeMessage::htmlToText((string) $template->body)) === '');
+        $plan = $composing ? collect() : Campaigns::plan($template, $customers, $filter, $perSite);
         $first = $plan->firstWhere('status', 'pending');
 
         return view('campaigns.create', [
@@ -58,6 +67,8 @@ class CampaignController extends Controller
             'skipped' => $plan->where('status', 'skipped'),
             'first' => $first,
             'mailConfigured' => Campaigns::mailConfigured(),
+            'free' => $free,
+            'composing' => $composing,
         ]);
     }
 
@@ -68,12 +79,15 @@ class CampaignController extends Controller
             'confirm' => ['accepted'],
             'expected' => ['required', 'integer'],
         ], ['confirm.accepted' => 'Zaznacz potwierdzenie wysyłki.']);
+        if ($template->getAttribute('format') === 'html') {
+            $this->validateFree($request);
+        }
 
         $plan = Campaigns::plan($template, $customers, $filter, $perSite);
         $toSend = $plan->where('status', 'pending')->count();
         if ($toSend !== (int) $request->input('expected')) {
-            return redirect()->route('campaigns.create', $request->except(['_token', 'confirm', 'expected', 'with_footer']))
-                ->with('error', "Liczba odbiorców zmieniła się (teraz {$toSend}). Sprawdź podgląd jeszcze raz.");
+            return redirect()->route('campaigns.create', $request->except(['_token', 'confirm', 'expected', 'with_footer', 'subject', 'body']))
+                ->withInput($request->only('subject', 'body'))->with('error', "Liczba odbiorców zmieniła się (teraz {$toSend}). Sprawdź podgląd jeszcze raz.");
         }
         if ($toSend === 0) {
             return back()->with('error', 'Nie ma do kogo wysłać: wszyscy odbiorcy są pominięci.');
@@ -94,11 +108,14 @@ class CampaignController extends Controller
         return back()->with('status', "Obsłużono maili: {$n}.");
     }
 
-    /** @return array{0: MailTemplate, 1: CustomerFilter, 2: string, 3: string, 4: \Illuminate\Support\Collection<int, Customer>} */
+    /** @return array{0: MailTemplate, 1: CustomerFilter, 2: string, 3: string, 4: Collection<int, Customer>} */
     private function input(Request $request): array
     {
+        $free = $request->input('template') === 'free';
         $data = $request->validate([
-            'template' => ['required', 'integer', Rule::exists('mail_templates', 'id')],
+            'template' => ['required', $free ? Rule::in(['free']) : Rule::exists('mail_templates', 'id')],
+            'subject' => ['nullable', 'string', 'max:200'],
+            'body' => ['nullable', 'string', 'max:200000'],
             'scope' => ['required', Rule::in(['selected', 'filter'])],
             'per_site' => ['nullable', Rule::in(array_keys(Campaigns::PER_SITE))],
             'ids' => ['array', 'required_if:scope,selected'],
@@ -113,6 +130,33 @@ class CampaignController extends Controller
             $query->whereIn('id', $data['ids']);
         }
 
-        return [MailTemplate::findOrFail($data['template']), $filter, $data['scope'], $data['per_site'] ?? 'each', $query->get()];
+        $template = $free ? self::freeTemplate((string) ($data['subject'] ?? ''), (string) ($data['body'] ?? '')) : MailTemplate::findOrFail($data['template']);
+
+        return [$template, $filter, $data['scope'], $data['per_site'] ?? ($free ? 'first' : 'each'), $query->get()];
+    }
+
+    /** Dowolna treść (bez zapisanego szablonu): temat i HTML z edytora, oczyszczony. */
+    private static function freeTemplate(string $subject, string $body): MailTemplate
+    {
+        $template = new MailTemplate(['name' => 'Dowolna treść', 'subject' => trim($subject), 'body' => trim($body) !== '' ? HtmlSanitizer::fromEditor($body) : '']);
+        $template->setAttribute('format', 'html');
+
+        return $template;
+    }
+
+    private function validateFree(Request $request): void
+    {
+        $errors = [];
+        if (trim((string) $request->input('subject')) === '') {
+            $errors['subject'] = 'Wpisz temat maila.';
+        } elseif (mb_strlen((string) $request->input('subject')) > 200) {
+            $errors['subject'] = 'Temat może mieć najwyżej 200 znaków.';
+        }
+        if (trim(MimeMessage::htmlToText(HtmlSanitizer::fromEditor((string) $request->input('body')))) === '') {
+            $errors['body'] = 'Wpisz treść maila.';
+        }
+        if ($errors) {
+            throw ValidationException::withMessages($errors);
+        }
     }
 }

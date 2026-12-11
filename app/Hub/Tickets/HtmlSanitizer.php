@@ -136,7 +136,7 @@ final class HtmlSanitizer
         $keep = [];
         if ($tag === 'a') {
             $href = trim(html_entity_decode((string) $el->getAttribute('href'), ENT_QUOTES | ENT_HTML5, 'UTF-8'));
-            if (preg_match('#^(https?://|mailto:)#i', $href) && ! preg_match('/[\x00-\x1F\s]/', $href)) {
+            if ((preg_match('#^(https?://|mailto:)#i', $href) || preg_match('/^\{[a-z_]+\}$/', $href)) && ! preg_match('/[\x00-\x1F\s]/', $href)) {
                 $keep = ['href' => $href, 'rel' => 'noopener noreferrer nofollow'];
             }
         } elseif (in_array($tag, ['td', 'th'], true)) {
@@ -165,6 +165,7 @@ final class HtmlSanitizer
             $html .= $node->ownerDocument->saveHTML($child);
         }
 
-        return trim($html);
+        // libxml koduje „{pole}” w href jako %7Bpole%7D; pola szablonu maila muszą zostać czytelne.
+        return trim(preg_replace('/href="%7B([a-z_]+)%7D"/', 'href="{$1}"', $html));
     }
 }

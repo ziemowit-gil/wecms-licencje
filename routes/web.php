@@ -40,7 +40,7 @@ Route::middleware('auth')->group(function () {
     Route::get('/', DashboardController::class)->name('dashboard');
 
     Route::get('korespondencja', [CampaignController::class, 'index'])->name('campaigns.index');
-    Route::get('korespondencja/nowa', [CampaignController::class, 'create'])->name('campaigns.create');
+    Route::match(['get', 'post'], 'korespondencja/nowa', [CampaignController::class, 'create'])->name('campaigns.create');
     Route::post('korespondencja', [CampaignController::class, 'store'])->middleware('throttle:10,1')->name('campaigns.store');
     Route::get('korespondencja/{campaign}', [CampaignController::class, 'show'])->name('campaigns.show');
     Route::post('korespondencja/{campaign}/wyslij', [CampaignController::class, 'sendNow'])->middleware('throttle:20,1')->name('campaigns.send-now');

@@ -1,8 +1,27 @@
 @extends('layout')
-@section('title', 'Podgląd wysyłki — '.$template->name)
+@section('title', ($free ? 'Dowolna treść' : 'Podgląd wysyłki — '.$template->name))
 @section('content')
     <p><a href="{{ route('customers.index', $filter->values) }}">← Klienci</a></p>
     <h1>Wysyłka: {{ $template->name }}</h1>
+
+    @if ($free)
+        <form method="post" action="{{ route('campaigns.create') }}" class="card" style="margin-bottom:1rem" aria-labelledby="compose-h">
+            @csrf
+            <h2 id="compose-h" class="sub-h">Treść maila</h2>
+            @foreach ($filter->values as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
+            <input type="hidden" name="template" value="free">
+            <input type="hidden" name="scope" value="{{ $scope }}">
+            @if ($scope === 'selected')
+                @foreach ($ids as $id)<input type="hidden" name="ids[]" value="{{ $id }}">@endforeach
+            @endif
+            @include('partials.field', ['name' => 'subject', 'id' => 'mail-subject', 'label' => 'Temat', 'value' => $template->subject, 'required' => true])
+            @include('partials.field', ['name' => 'body', 'id' => 'mail-body', 'label' => 'Treść', 'type' => 'textarea', 'rows' => 12, 'value' => $template->body,
+                'hint' => 'Pola uzupełniane dla każdego odbiorcy: '.collect(\App\Hub\MailTemplates::FIELDS)->map(fn ($d, $k) => '{'.$k.'} — '.$d)->implode('; ').'. Pasek narzędzi edytora: Alt+F10.'])
+            @include('partials.field', ['name' => 'per_site', 'id' => 'mail-per-site', 'label' => 'Klient z kilkoma witrynami', 'type' => 'select', 'options' => \App\Hub\Campaigns::PER_SITE, 'value' => $perSite,
+                'hint' => 'Klienci bez witryny też dostaną mail (pola witryny zostaną puste, więc taki mail z polem witryny zostanie pominięty).'])
+            <button type="submit" class="btn">{{ $composing ? 'Pokaż podgląd' : 'Odśwież podgląd' }}</button>
+        </form>
+    @endif
 
     @unless ($mailConfigured)
         <div class="alert error" role="alert">
@@ -21,8 +40,10 @@
         </dl>
     </div>
 
-    @if ($first)
-        <h2>Podgląd dla: {{ $first['customer']->name }} — {{ $first['site']->domain }}</h2>
+    @if ($composing)
+        <p class="muted">Wpisz temat i treść, potem „Pokaż podgląd”. Wysyłka wymaga jeszcze potwierdzenia.</p>
+    @elseif ($first)
+        <h2>Podgląd dla: {{ $first['customer']->name }}{{ $first['site'] ? ' — '.$first['site']->domain : '' }}</h2>
         <div class="card" style="margin-bottom:1rem">
             <dl class="details" style="margin-bottom:1rem">
                 <dt>Do</dt><dd>{{ $first['email'] }}</dd>
@@ -34,7 +55,11 @@
         <form method="post" action="{{ route('campaigns.store') }}" class="card" style="margin-bottom:1.5rem">
             @csrf
             @foreach ($filter->values as $k => $v)<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endforeach
-            <input type="hidden" name="template" value="{{ $template->id }}">
+            <input type="hidden" name="template" value="{{ $free ? 'free' : $template->id }}">
+            @if ($free)
+                <input type="hidden" name="subject" value="{{ $template->subject }}">
+                <input type="hidden" name="body" value="{{ $template->body }}">
+            @endif
             <input type="hidden" name="scope" value="{{ $scope }}">
             <input type="hidden" name="per_site" value="{{ $perSite }}">
             <input type="hidden" name="expected" value="{{ $toSend->count() }}">
@@ -68,7 +93,7 @@
                 <thead><tr><th scope="col">Klient</th><th scope="col">Witryna</th><th scope="col">E-mail</th><th scope="col">Temat</th></tr></thead>
                 <tbody>
                     @foreach ($toSend as $row)
-                        <tr><td>{{ $row['customer']->name }}</td><td>{{ $row['site']->domain }}</td><td>{{ $row['email'] }}</td><td>{{ $row['mail']['subject'] }}</td></tr>
+                        <tr><td>{{ $row['customer']->name }}</td><td>{{ $row['site']?->domain ?? '—' }}</td><td>{{ $row['email'] }}</td><td>{{ $row['mail']['subject'] }}</td></tr>
                     @endforeach
                 </tbody>
             </table>
@@ -94,3 +119,9 @@
         </div>
     @endif
 @endsection
+
+@if ($free)
+    @push('scripts')
+        @include('partials.ckeditor', ['fields' => '#mail-body', 'toolbar' => ['heading', '|', 'bold', 'italic', 'link', '|', 'bulletedList', 'numberedList', 'blockQuote', '|', 'undo', 'redo']])
+    @endpush
+@endif

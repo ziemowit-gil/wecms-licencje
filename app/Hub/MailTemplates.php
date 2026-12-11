@@ -2,6 +2,7 @@
 
 namespace App\Hub;
 
+use App\Hub\Tickets\MimeMessage;
 use App\Models\MailTemplate;
 use App\Models\Order;
 use App\Models\Site;
@@ -32,8 +33,8 @@ class MailTemplates
     public static function values(Site $site, ?string $signature = null): array
     {
         $site->loadMissing('customer');
-        $order = Order::pending()->where('site_id', $site->id)->latest('id')->first();
-        $url = 'https://'.$site->domain;
+        $order = $site->exists ? Order::pending()->where('site_id', $site->id)->latest('id')->first() : null;
+        $url = $site->domain ? 'https://'.$site->domain : '';
 
         return [
             'klient' => (string) $site->customer?->name,
@@ -41,7 +42,7 @@ class MailTemplates
             'witryna' => (string) $site->name,
             'domena' => (string) $site->domain,
             'adres' => $url,
-            'panel' => $url.'/login',
+            'panel' => $url !== '' ? $url.'/login' : '',
             'login' => (string) $site->demo_login,
             'haslo' => (string) $site->demo_password,
             'demo_do' => (string) $site->demo_until?->format('d.m.Y'),
@@ -77,8 +78,25 @@ class MailTemplates
         };
 
         $subject = $replace($template->subject);
-        $body = $replace($template->body);
-        $html = self::paragraphs($replace($template->body, true));
+        if ($template->getAttribute('format') === 'html') {
+            // Dowolna treść z edytora: HTML już oczyszczony, pola wstawiane ze znakami ucieczki.
+            $body = $replace(MimeMessage::htmlToText((string) $template->body));
+            $filled = preg_replace_callback('/\{([a-z_]+)\}/', function ($m) use ($values, $site, &$used) {
+                if (! array_key_exists($m[1], $values)) {
+                    return $m[0];
+                }
+                $used[$m[1]] = true;
+                if ($values[$m[1]] === '') {
+                    return $m[0];
+                }
+
+                return $m[1] === 'konta' ? self::accountsHtml($site) : e($values[$m[1]]);
+            }, (string) $template->body);
+            $html = '<div style="font-family:Arial,sans-serif;font-size:14px;line-height:1.5;color:#1d1d1a;">'.$filled.'</div>';
+        } else {
+            $body = $replace($template->body);
+            $html = self::paragraphs($replace($template->body, true));
+        }
         $missing = array_values(array_filter(array_keys($used), fn ($k) => $values[$k] === ''));
 
         return compact('subject', 'body', 'html', 'missing');
