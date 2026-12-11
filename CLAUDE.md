@@ -18,6 +18,13 @@ Docelowo: https://cmslicense.feer.org.pl (hosting z `php84`).
 - UI po polsku, WCAG (etykiety, aria-describedby dla błędów, kontrast ≥ 4,5:1), płasko, kolory FEER.
 - Commity: Conventional Commits po polsku, bez linii Co-Authored-By.
 
+## Usługi dodatkowe (od 11.12.2026)
+
+- Usługi klientów poza weCMS (Nextcloud, poczta, hosting, inna): model `Service` (tabela `services`), panel `/uslugi-dodatkowe` (trasy `services.*`), karta klienta „Usługi dodatkowe”.
+- Opłaty to zwykłe `subscriptions` z `service_id` zamiast `site_id` (site_id jest nullable). Zamówienia mają `orders.service_id`, a `OrderService::create()` przyjmuje `Site|Service`. `hub:renewals` grupuje odnowienia po witrynie albo usłudze. `syncEditionLicense` dotyczy tylko witryn.
+- `hub:check-sites` sprawdza też usługi z `monitor=true` (`ServiceHealth`: HTTP, SSL, a dla Nextclouda `status.php`: wersja, konserwacja, needsDbUpgrade). Problemy trafiają na pulpit do sekcji „Wymaga uwagi”.
+- Zgłoszenia mają `tickets.service_id` (pole „Usługa dodatkowa” w przypisaniu). Filtr klientów `extra` (any albo rodzaj). Pole mailingu `{usluga}` to lista usług klienta z adresami.
+
 ## Helpdesk (od 11.12.2026)
 
 Zgłoszenia ze skrzynki pomocy (`tickets`, `ticket_messages`, `ticket_attachments`, `helpdesk_mailbox_state`), panel `/helpdesk`.

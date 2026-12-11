@@ -3,6 +3,8 @@
 namespace App\Hub;
 
 use App\Models\Customer;
+use App\Models\Product;
+use App\Models\Service;
 use App\Models\Site;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -13,7 +15,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  */
 class CustomerFilter
 {
-    public const KEYS = ['q', 'hosting', 'server', 'edition', 'product', 'expiring', 'payments', 'demo', 'email', 'env'];
+    public const KEYS = ['q', 'hosting', 'server', 'edition', 'product', 'expiring', 'payments', 'demo', 'email', 'env', 'extra'];
 
     /** Przełączniki „Produkcja” / „Demo”: brak = obie. Demo = witryna z włączoną wersją demo. */
     public const ENV = ['prod' => 'Produkcja', 'demo' => 'Demo'];
@@ -42,7 +44,7 @@ class CustomerFilter
             $days = (int) $values['expiring'];
             $days > 0 && $days <= 3650 ? $values['expiring'] = (string) $days : $unset[] = 'expiring';
         }
-        foreach (['hosting' => Site::HOSTING, 'edition' => self::EDITIONS, 'payments' => self::PAYMENTS, 'demo' => self::DEMO, 'email' => self::EMAIL, 'env' => self::ENV] as $key => $allowed) {
+        foreach (['extra' => ['any' => ''] + Service::KINDS, 'hosting' => Site::HOSTING, 'edition' => self::EDITIONS, 'payments' => self::PAYMENTS, 'demo' => self::DEMO, 'email' => self::EMAIL, 'env' => self::ENV] as $key => $allowed) {
             if (isset($values[$key]) && ! array_key_exists($values[$key], $allowed)) {
                 $unset[] = $key;
             }
@@ -69,7 +71,7 @@ class CustomerFilter
     /** Czy któryś filtr dotyczy witryn (env osobno: klient bez witryn liczy się jako produkcja). */
     public function hasSiteFilters(): bool
     {
-        return array_diff(array_keys($this->values), ['q', 'email', 'env']) !== [];
+        return array_diff(array_keys($this->values), ['q', 'email', 'env', 'extra']) !== [];
     }
 
     /** Czy przełącznik („prod” / „demo”) jest włączony. */
@@ -107,6 +109,8 @@ class CustomerFilter
                 ->orWhere('email', 'like', "%{$search}%")
                 ->orWhere('nip', 'like', "%{$search}%")
                 ->orWhere('contact_person', 'like', "%{$search}%")))
+            ->when($this->get('extra') !== '', fn ($q) => $q->whereHas('services', fn ($s) => $s
+                ->when($this->get('extra') !== 'any', fn ($s) => $s->where('kind', $this->get('extra')))))
             ->when($this->get('email') === 'with', fn ($q) => $q->whereNotNull('email')->where('email', '!=', ''))
             ->when($this->get('email') === 'without', fn ($q) => $q->where(fn ($q) => $q->whereNull('email')->orWhere('email', '')))
             ->when($this->hasSiteFilters() || $this->get('env') === 'demo', fn ($q) => $q->whereHas('sites', fn ($s) => $this->applyToSites($s)))
@@ -158,12 +162,13 @@ class CustomerFilter
                 'hosting' => 'hosting: '.Site::HOSTING[$v],
                 'server' => "serwer: {$v}",
                 'edition' => 'edycja: '.self::EDITIONS[$v],
-                'product' => 'usługa: '.(\App\Models\Product::find($v)?->name ?? "#{$v}"),
+                'product' => 'usługa: '.(Product::find($v)?->name ?? "#{$v}"),
                 'expiring' => "usługa wygasa w ciągu {$v} dni",
                 'payments' => 'płatności: '.self::PAYMENTS[$v],
                 'demo' => 'wersja demo: '.self::DEMO[$v],
                 'email' => self::EMAIL[$v],
                 'env' => 'tylko: '.self::ENV[$v],
+                'extra' => 'usługa dodatkowa: '.($v === 'any' ? 'dowolna' : Service::KINDS[$v]),
             };
         }
 

@@ -17,7 +17,7 @@ class Ticket extends Model
         'closed' => ['Zamknięte', 'dot-muted'],
     ];
 
-    protected $fillable = ['subject', 'status', 'customer_id', 'site_id', 'subscription_id', 'requester_email', 'requester_name', 'last_message_at', 'closed_at'];
+    protected $fillable = ['subject', 'status', 'customer_id', 'site_id', 'service_id', 'subscription_id', 'requester_email', 'requester_name', 'last_message_at', 'closed_at'];
 
     protected function casts(): array
     {
@@ -32,6 +32,11 @@ class Ticket extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
     }
 
     public function subscription(): BelongsTo

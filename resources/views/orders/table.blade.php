@@ -3,12 +3,12 @@
 @else
     <div class="table-wrap">
         <table>
-            <thead><tr><th scope="col">Numer</th>@if ($showSite)<th scope="col">Witryna</th>@endif<th scope="col">Data</th><th scope="col" class="num-cell">Kwota brutto</th><th scope="col">Termin</th><th scope="col">Stan</th></tr></thead>
+            <thead><tr><th scope="col">Numer</th>@if ($showSite)<th scope="col">Witryna lub usługa</th>@endif<th scope="col">Data</th><th scope="col" class="num-cell">Kwota brutto</th><th scope="col">Termin</th><th scope="col">Stan</th></tr></thead>
             <tbody>
                 @foreach ($orders as $order)
                     <tr>
                         <td><a href="{{ route('orders.show', $order) }}">{{ $order->number }}</a></td>
-                        @if ($showSite)<td>{{ $order->site?->domain ?? '—' }}<br><span class="muted">{{ $order->customer->name }}</span></td>@endif
+                        @if ($showSite)<td>{{ $order->ownerLabel() ?? '—' }}<br><span class="muted">{{ $order->customer->name }}</span></td>@endif
                         <td>{{ $order->created_at->format('d.m.Y') }}</td>
                         <td class="num-cell">{{ $order->grossLabel() }}</td>
                         <td>{{ $order->due_on?->format('d.m.Y') ?? '—' }}</td>

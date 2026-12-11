@@ -7,6 +7,7 @@ use App\Hub\Ksef\Ksef;
 use App\Hub\OrderService;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Service;
 use App\Models\Site;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
@@ -21,7 +22,7 @@ class OrderController extends Controller
 
         return view('orders.index', [
             'status' => $status,
-            'orders' => Order::with('customer', 'site')
+            'orders' => Order::with('customer', 'site', 'service')
                 ->when(array_key_exists((string) $status, Order::STATUSES), fn ($q) => $q->where('status', $status))
                 ->latest('id')->paginate(25)->withQueryString(),
         ]);
@@ -29,7 +30,9 @@ class OrderController extends Controller
 
     public function create(Request $request)
     {
-        $site = Site::with('subscriptions.product')->findOrFail($request->integer('site'));
+        $site = $request->filled('service')
+            ? Service::with('subscriptions.product')->findOrFail($request->integer('service'))
+            : Site::with('subscriptions.product')->findOrFail($request->integer('site'));
 
         return view('orders.form', [
             'site' => $site,
@@ -41,14 +44,15 @@ class OrderController extends Controller
     public function store(Request $request, OrderService $orders)
     {
         $data = $request->validate([
-            'site_id' => ['required', 'exists:sites,id'],
+            'site_id' => ['required_without:service_id', 'nullable', 'exists:sites,id'],
+            'service_id' => ['nullable', 'exists:services,id'],
             'subscriptions' => ['array'],
             'subscriptions.*' => ['integer'],
             'products' => ['array'],
             'products.*' => ['integer', Rule::exists('products', 'id')],
             'notes' => ['nullable', 'string', 'max:2000'],
         ]);
-        $site = Site::findOrFail($data['site_id']);
+        $site = ! empty($data['site_id']) ? Site::findOrFail($data['site_id']) : Service::findOrFail($data['service_id']);
         $lines = [
             ...$site->subscriptions()->with('product')->whereIn('id', $data['subscriptions'] ?? [])->get()->all(),
             ...Product::whereIn('id', $data['products'] ?? [])->get()->all(),
@@ -65,7 +69,7 @@ class OrderController extends Controller
 
     public function show(Order $order)
     {
-        return view('orders.show', ['order' => $order->load('items.subscription', 'customer', 'site')]);
+        return view('orders.show', ['order' => $order->load('items.subscription', 'customer', 'site', 'service')]);
     }
 
     public function pay(Request $request, Order $order, OrderService $orders)

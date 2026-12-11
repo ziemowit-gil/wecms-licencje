@@ -46,9 +46,9 @@ class CustomerController extends Controller
     public function show(Customer $customer)
     {
         return view('customers.show', [
-            'customer' => $customer->load('licenses', 'sites', 'orders.site', 'orders.customer'),
+            'customer' => $customer->load('licenses', 'sites', 'services', 'orders.site', 'orders.customer'),
             'mails' => $customer->mails()->with('campaign.user', 'site')->limit(50)->get(),
-            'tickets' => $customer->tickets()->with('site', 'subscription.product')->limit(20)->get(),
+            'tickets' => $customer->tickets()->with('site', 'service', 'subscription.product')->limit(20)->get(),
         ]);
     }
 

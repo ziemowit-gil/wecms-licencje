@@ -74,7 +74,7 @@ tbody tr:last-child td { border-bottom: 0; }
 form .field { margin-bottom: 1.1rem; max-width: 40rem; }
 label, legend { display: block; font-weight: 600; font-size: .875rem; margin-bottom: .25rem; }
 .hint { display: block; color: var(--muted); font-size: .85rem; margin-top: .25rem; }
-input[type=text], input[type=email], input[type=password], input[type=date], input[type=search], input[type=number], select, textarea {
+input[type=text], input[type=url], input[type=email], input[type=password], input[type=date], input[type=search], input[type=number], select, textarea {
     width: 100%; min-height: 2.25rem; padding: .4rem .6rem; border: 1px solid var(--field-line); border-radius: var(--radius); font: inherit; color: var(--ink); background: #fff;
 }
 ::placeholder { color: #66665f; opacity: 1; }

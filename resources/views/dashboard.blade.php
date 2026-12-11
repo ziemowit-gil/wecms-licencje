@@ -32,11 +32,11 @@
         <div class="table-wrap">
             <table>
                 <caption class="sr-only">Instalacje z problemami</caption>
-                <thead><tr><th scope="col">Witryna</th><th scope="col">Co się dzieje</th></tr></thead>
+                <thead><tr><th scope="col">Witryna lub usługa</th><th scope="col">Co się dzieje</th></tr></thead>
                 <tbody>
                     @foreach ($attention as $row)
                         <tr>
-                            <td><a href="{{ route('sites.show', $row['site']) }}">{{ $row['site']->domain }}</a><br><span class="muted">{{ $row['site']->customer->name }}</span></td>
+                            <td>@if (isset($row['service']))<a href="{{ route('services.show', $row['service']) }}">{{ $row['service']->label() }}</a><br><span class="muted">{{ $row['service']->kindLabel() }} · {{ $row['service']->customer->name }}</span>@else<a href="{{ route('sites.show', $row['site']) }}">{{ $row['site']->domain }}</a><br><span class="muted">{{ $row['site']->customer->name }}</span>@endif</td>
                             <td><ul class="issues">@foreach ($row['issues'] as $issue)<li class="lvl-{{ $issue['level'] }}">{{ $issue['text'] }}</li>@endforeach</ul></td>
                         </tr>
                     @endforeach
@@ -64,10 +64,10 @@
     @else
         <div class="table-wrap">
             <table>
-                <thead><tr><th scope="col">Witryna</th><th scope="col">Usługa</th><th scope="col">Do</th><th scope="col">Stan</th></tr></thead>
+                <thead><tr><th scope="col">Witryna lub usługa dodatkowa</th><th scope="col">Usługa</th><th scope="col">Do</th><th scope="col">Stan</th></tr></thead>
                 <tbody>
                     @foreach ($expiringSubs as $sub)
-                        <tr><td><a href="{{ route('sites.show', $sub->site) }}">{{ $sub->site->domain }}</a></td><td>{{ $sub->product->name }}</td><td>{{ $sub->expires_on->format('d.m.Y') }}</td><td><span class="status status-{{ $sub->status() }}">{{ $sub->statusLabel() }}</span></td></tr>
+                        <tr><td><a href="{{ $sub->ownerUrl() }}">{{ $sub->ownerLabel() }}</a></td><td>{{ $sub->product->name }}</td><td>{{ $sub->expires_on->format('d.m.Y') }}</td><td><span class="status status-{{ $sub->status() }}">{{ $sub->statusLabel() }}</span></td></tr>
                     @endforeach
                 </tbody>
             </table>

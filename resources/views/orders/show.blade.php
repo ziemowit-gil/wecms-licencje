@@ -10,6 +10,7 @@
         <dl class="details">
             <dt>Klient</dt><dd><a href="{{ route('customers.show', $order->customer) }}">{{ $order->customer->name }}</a></dd>
             @if ($order->site)<dt>Witryna</dt><dd><a href="{{ route('sites.show', $order->site) }}">{{ $order->site->domain }}</a></dd>@endif
+            @if ($order->service)<dt>Usługa dodatkowa</dt><dd><a href="{{ route('services.show', $order->service) }}">{{ $order->service->label() }}</a></dd>@endif
             <dt>Źródło</dt><dd>{{ \App\Models\Order::SOURCES[$order->source] ?? $order->source }}, {{ $order->created_at->format('d.m.Y H:i') }}</dd>
             <dt>Termin płatności</dt><dd>{{ $order->due_on?->format('d.m.Y') ?? '—' }}</dd>
             @if ($order->paid_at)<dt>Opłacono</dt><dd>{{ $order->paid_at->format('d.m.Y') }} ({{ \App\Models\Order::METHODS[$order->payment_method] ?? $order->payment_method }})</dd>@endif

@@ -18,8 +18,9 @@
                     @endunless
                     <td>
                         @if ($t->site)<a href="{{ route('sites.show', $t->site) }}">{{ $t->site->domain }}</a>@endif
+                        @if ($t->service)<a href="{{ route('services.show', $t->service) }}">{{ $t->service->label() }}</a>@endif
                         @if ($t->subscription)<br><span class="muted">{{ $t->subscription->product?->name }}</span>@endif
-                        @if (! $t->site && ! $t->subscription)<span class="muted">—</span>@endif
+                        @if (! $t->site && ! $t->service && ! $t->subscription)<span class="muted">—</span>@endif
                     </td>
                     <td>@if ($t->last_message_at)<time datetime="{{ $t->last_message_at->toIso8601String() }}">{{ $t->last_message_at->format('d.m.Y H:i') }}</time>@else — @endif</td>
                 </tr>

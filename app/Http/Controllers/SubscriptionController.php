@@ -4,10 +4,13 @@ namespace App\Http\Controllers;
 
 use App\Hub\Money;
 use App\Hub\OrderService;
+use App\Licensing\LicenseIssuer;
 use App\Models\Activity;
 use App\Models\Product;
+use App\Models\Service;
 use App\Models\Site;
 use App\Models\Subscription;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
@@ -24,9 +27,18 @@ class SubscriptionController extends Controller
         return redirect()->route('sites.show', $site)->with('status', 'Usługa dodana.');
     }
 
+    /** Opłata usługi dodatkowej (Nextcloud, poczta…). */
+    public function storeForService(Request $request, Service $service)
+    {
+        $sub = $service->subscriptions()->create($this->validated($request));
+        Activity::create(['user_id' => auth()->id(), 'customer_id' => $service->customer_id, 'description' => "Dodano opłatę „{$sub->product->name}” dla usługi {$service->label()}."]);
+
+        return redirect()->route('services.show', $service)->with('status', 'Opłata dodana.');
+    }
+
     public function edit(Subscription $subscription)
     {
-        return view('subscriptions.form', ['sub' => $subscription->load('site', 'product')]);
+        return view('subscriptions.form', ['sub' => $subscription->load('site', 'service', 'product')]);
     }
 
     public function update(Request $request, Subscription $subscription, OrderService $orders)
@@ -34,20 +46,22 @@ class SubscriptionController extends Controller
         $data = $this->validated($request, $subscription);
         $subscription->update($data);
         $orders->syncEditionLicense($subscription->fresh(['product', 'site.customer', 'license']));
-        Activity::log("Zmieniono usługę „{$subscription->product->name}” ({$subscription->site->domain}).", site: $subscription->site);
+        Activity::create(['user_id' => auth()->id(), 'customer_id' => $subscription->customerId(), 'site_id' => $subscription->site_id,
+            'description' => "Zmieniono usługę „{$subscription->product->name}” ({$subscription->ownerLabel()})."]);
 
-        return redirect()->route('sites.show', $subscription->site)->with('status', 'Zapisano usługę.');
+        return redirect($subscription->ownerUrl())->with('status', 'Zapisano usługę.');
     }
 
     public function cancel(Subscription $subscription)
     {
         $subscription->forceFill(['cancelled_at' => now()])->save();
         if ($subscription->license?->isCurrent()) {
-            app(\App\Licensing\LicenseIssuer::class)->revoke($subscription->license, 'Zakończona usługa #'.$subscription->id);
+            app(LicenseIssuer::class)->revoke($subscription->license, 'Zakończona usługa #'.$subscription->id);
         }
-        Activity::log("Zakończono usługę „{$subscription->product->name}” ({$subscription->site->domain}).", site: $subscription->site);
+        Activity::create(['user_id' => auth()->id(), 'customer_id' => $subscription->customerId(), 'site_id' => $subscription->site_id,
+            'description' => "Zakończono usługę „{$subscription->product->name}” ({$subscription->ownerLabel()})."]);
 
-        return redirect()->route('sites.show', $subscription->site)->with('status', 'Usługa zakończona.');
+        return redirect($subscription->ownerUrl())->with('status', 'Usługa zakończona.');
     }
 
     private function validated(Request $request, ?Subscription $sub = null): array
@@ -72,8 +86,9 @@ class SubscriptionController extends Controller
         if ($sub) {
             unset($data['product_id']);
         } elseif (Product::find($data['product_id'])?->isRecurring() && empty($data['expires_on'])) {
-            $data['expires_on'] = \Carbon\Carbon::parse($data['starts_on'])->addMonthsNoOverflow(Product::find($data['product_id'])->periodMonths())->toDateString();
+            $data['expires_on'] = Carbon::parse($data['starts_on'])->addMonthsNoOverflow(Product::find($data['product_id'])->periodMonths())->toDateString();
         }
+
         return $data;
     }
 }

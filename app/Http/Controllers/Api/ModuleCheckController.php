@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Licensing\LicenseIssuer;
 use App\Http\Controllers\Controller;
+use App\Licensing\LicenseIssuer;
 use App\Models\Subscription;
 use Illuminate\Http\Request;
 
@@ -23,7 +23,7 @@ class ModuleCheckController extends Controller
         ]);
 
         $sub = Subscription::with('product', 'site')->where('module_key', trim($data['key']))->first();
-        if (! $sub || $sub->product->feature !== $module) {
+        if (! $sub || ! $sub->site || $sub->product->feature !== $module) {
             return response()->json(['valid' => false, 'message' => 'Nieznany klucz licencji modułu.']);
         }
 

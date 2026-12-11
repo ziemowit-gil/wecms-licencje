@@ -21,6 +21,7 @@
                 'Klienci i witryny' => [
                     ['sites.index', 'Witryny', ['sites.*', 'subscriptions.*'], 'M3 5h18v14H3zM3 9h18'],
                     ['customers.index', 'Klienci', 'customers.*', 'M8 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM2 21a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6M22 21a5 5 0 0 0-5-5'],
+                    ['services.index', 'Usługi dodatkowe', 'services.*', 'M4 15a4 4 0 0 1 1-7.9A6 6 0 0 1 16.6 6 4.5 4.5 0 0 1 18 15z'],
                     ['tickets.index', 'Helpdesk', 'tickets.*', 'M4 13a8 8 0 0 1 16 0v4a2 2 0 0 1-2 2h-2v-6h4M4 13v4a2 2 0 0 0 2 2h2v-6H4'],
                     ['campaigns.index', 'Korespondencja', 'campaigns.*', 'M4 4h16v12H5.2L4 17.2zM8 8h8M8 12h5'],
                     ['mail-templates.index', 'Szablony maili', 'mail-templates.*', 'M3 5h18v14H3zM3 6l9 7 9-7'],

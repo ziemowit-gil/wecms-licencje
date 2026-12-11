@@ -1,7 +1,7 @@
 @extends('layout')
 @section('title', 'Zmień usługę')
 @section('content')
-    <h1>{{ $sub->product->name }} — {{ $sub->site->domain }}</h1>
+    <h1>{{ $sub->product->name }} — {{ $sub->ownerLabel() }}</h1>
     <form method="post" action="{{ route('subscriptions.update', $sub) }}" class="card" novalidate>
         @csrf @method('put')
         @include('partials.field', ['name' => 'starts_on', 'label' => 'Od', 'type' => 'date', 'required' => true, 'value' => $sub->starts_on->toDateString()])
@@ -14,7 +14,7 @@
         @endif
         <div class="actions">
             <button type="submit" class="btn">Zapisz</button>
-            <a href="{{ route('sites.show', $sub->site) }}">Anuluj</a>
+            <a href="{{ $sub->ownerUrl() }}">Anuluj</a>
         </div>
     </form>
 @endsection

@@ -3,9 +3,11 @@
 namespace App\Hub;
 
 use App\Licensing\LicenseIssuer;
+use App\Licensing\LicenseSigner;
 use App\Models\Activity;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\Service;
 use App\Models\Site;
 use App\Models\Subscription;
 use Illuminate\Support\Facades\DB;
@@ -25,16 +27,17 @@ class OrderService
     /**
      * @param  list<Subscription|Product>  $lines  usługi do odnowienia albo produkty do kupienia
      */
-    public function create(Site $site, array $lines, string $source = 'panel', ?string $notes = null): Order
+    public function create(Site|Service $owner, array $lines, string $source = 'panel', ?string $notes = null): Order
     {
         if ($lines === []) {
             throw new InvalidArgumentException('Zamówienie bez pozycji.');
         }
 
-        return DB::transaction(function () use ($site, $lines, $source, $notes) {
+        return DB::transaction(function () use ($owner, $lines, $source, $notes) {
             $order = Order::create([
-                'customer_id' => $site->customer_id,
-                'site_id' => $site->id,
+                'customer_id' => $owner->customer_id,
+                'site_id' => $owner instanceof Site ? $owner->id : null,
+                'service_id' => $owner instanceof Service ? $owner->id : null,
                 'source' => $source,
                 'due_on' => today()->addDays((int) config('hub.payment_days')),
                 'notes' => $notes,
@@ -58,7 +61,8 @@ class OrderService
             }
 
             $order->recalculate();
-            Activity::log("Zamówienie {$order->number} dla {$site->domain}: {$order->grossLabel()} brutto (".Order::SOURCES[$source].').', order: $order);
+            $what = $owner instanceof Site ? $owner->domain : $owner->label();
+            Activity::log("Zamówienie {$order->number} dla {$what}: {$order->grossLabel()} brutto (".Order::SOURCES[$source].').', order: $order);
 
             return $order;
         });
@@ -83,9 +87,10 @@ class OrderService
 
             foreach ($order->items()->with('product', 'subscription')->get() as $item) {
                 $sub = $item->subscription;
-                if ($sub === null && $item->product && $order->site_id) {
+                if ($sub === null && $item->product && ($order->site_id || $order->service_id)) {
                     $sub = Subscription::create([
                         'site_id' => $order->site_id,
+                        'service_id' => $order->site_id ? null : $order->service_id,
                         'product_id' => $item->product_id,
                         'starts_on' => today(),
                         'expires_on' => $item->product->isRecurring() ? today()->addMonthsNoOverflow($item->product->periodMonths()) : null,
@@ -129,7 +134,7 @@ class OrderService
     /** Usługa „wersja płatna weCMS” → aktualny klucz WCMS dla domeny witryny z terminem usługi. */
     public function syncEditionLicense(Subscription $sub): void
     {
-        if ($sub->product->type !== 'edition' || ! app(\App\Licensing\LicenseSigner::class)->configured()) {
+        if ($sub->product->type !== 'edition' || ! $sub->site_id || ! app(LicenseSigner::class)->configured()) {
             return;
         }
 

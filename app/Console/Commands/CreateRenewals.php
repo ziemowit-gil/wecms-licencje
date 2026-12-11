@@ -3,7 +3,9 @@
 namespace App\Console\Commands;
 
 use App\Hub\OrderService;
+use App\Hub\SystemMail;
 use App\Models\Order;
+use App\Models\Site;
 use App\Models\Subscription;
 use Illuminate\Console\Command;
 use Illuminate\Support\Facades\Mail;
@@ -22,32 +24,35 @@ class CreateRenewals extends Command
     public function handle(OrderService $orders): int
     {
         $subs = Subscription::expiringWithin((int) config('hub.renewal_days'))
-            ->whereHas('site', fn ($q) => $q->where('permanent', false))
-            ->with('product', 'site.customer')->get()
+            ->where(fn ($q) => $q->whereHas('site', fn ($q) => $q->where('permanent', false))->orWhereNotNull('service_id'))
+            ->with('product', 'site.customer', 'service.customer')->get()
             ->filter(fn (Subscription $s) => $s->product->isRecurring() && $s->unitPrice() !== null)
             ->reject(fn (Subscription $s) => Order::pending()->whereHas('items', fn ($q) => $q->where('subscription_id', $s->id))->exists());
 
-        foreach ($subs->groupBy('site_id') as $siteSubs) {
-            $site = $siteSubs->first()->site;
+        // Jedno zamówienie na witrynę albo usługę dodatkową.
+        foreach ($subs->groupBy(fn (Subscription $s) => $s->site_id ? 'site-'.$s->site_id : 'service-'.$s->service_id) as $siteSubs) {
+            $site = $siteSubs->first()->owner();
+            $label = $siteSubs->first()->ownerLabel();
             $names = $siteSubs->map(fn ($s) => $s->product->name.' (do '.$s->expires_on->format('d.m.Y').')')->implode(', ');
 
             if ($this->option('dry-run')) {
-                $this->line("{$site->domain}: {$names}");
+                $this->line("{$label}: {$names}");
 
                 continue;
             }
 
             $order = $orders->create($site, $siteSubs->values()->all(), 'auto');
-            $this->info("{$order->number} — {$site->domain}: {$order->grossLabel()}");
+            $this->info("{$order->number} — {$label}: {$order->grossLabel()}");
 
             if (config('hub.notify_customers') && $site->customer->email) {
+                $what = $site instanceof Site ? "usługi witryny {$site->domain} wkrótce się kończą" : "usługa {$label} wkrótce się kończy";
                 try {
-                    Mail::raw(\App\Hub\SystemMail::body(
-                        "Dzień dobry,\n\nusługi witryny {$site->domain} wkrótce się kończą: {$names}.\n\n"
+                    Mail::raw(SystemMail::body(
+                        "Dzień dobry,\n\n{$what}: {$names}.\n\n"
                         ."Przygotowaliśmy zamówienie odnowienia {$order->number} na kwotę {$order->grossLabel()} brutto.\n"
                         ."Zapłacić można tutaj: {$order->payUrl()}\n\n"
-                        ."Stan licencji widać też w panelu CMS: System → Licencje i płatności.\n"),
-                        fn ($m) => $m->to($site->customer->email)->subject("Odnowienie usług weCMS — {$site->domain}")
+                        .($site instanceof Site ? "Stan licencji widać też w panelu CMS: System → Licencje i płatności.\n" : '')),
+                        fn ($m) => $m->to($site->customer->email)->subject(($site instanceof Site ? 'Odnowienie usług weCMS — ' : 'Odnowienie usługi — ').$label)
                     );
                     $order->forceFill(['reminded_at' => now()])->save();
                 } catch (Throwable $e) {

@@ -11,7 +11,7 @@
 <body>
 <main id="main" class="pay">
     <h1>Płatność {{ $order->number }}</h1>
-    <p>{{ $order->customer->name }}@if ($order->site) — {{ $order->site->domain }}@endif</p>
+    <p>{{ $order->customer->name }}@if ($order->ownerLabel()) — {{ $order->ownerLabel() }}@endif</p>
 
     @if (session('error'))<div class="alert error" role="alert">{{ session('error') }}</div>@endif
 

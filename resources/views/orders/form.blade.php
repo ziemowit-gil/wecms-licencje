@@ -1,13 +1,14 @@
 @extends('layout')
 @section('title', 'Nowa płatność')
 @section('content')
-    <h1>Nowa płatność — {{ $site->domain }}</h1>
+    @php($isService = $site instanceof \App\Models\Service)
+    <h1>Nowa płatność — {{ $isService ? $site->label() : $site->domain }}</h1>
     <form method="post" action="{{ route('orders.store') }}" class="card" novalidate>
         @csrf
-        <input type="hidden" name="site_id" value="{{ $site->id }}">
+        <input type="hidden" name="{{ $isService ? 'service_id' : 'site_id' }}" value="{{ $site->id }}">
         @if ($renewable->isNotEmpty())
             <fieldset>
-                <legend>Odnowienie usług witryny</legend>
+                <legend>{{ $isService ? 'Odnowienie opłat usługi' : 'Odnowienie usług witryny' }}</legend>
                 <ul class="checks">
                     @foreach ($renewable as $sub)
                         <li><input type="checkbox" id="s{{ $sub->id }}" name="subscriptions[]" value="{{ $sub->id }}" @checked(in_array($sub->id, old('subscriptions', [])))>
@@ -29,7 +30,7 @@
         @include('partials.field', ['name' => 'notes', 'label' => 'Uwagi', 'type' => 'textarea', 'rows' => 2])
         <div class="actions">
             <button type="submit" class="btn">Utwórz płatność</button>
-            <a href="{{ route('sites.show', $site) }}">Anuluj</a>
+            <a href="{{ $isService ? route('services.show', $site) : route('sites.show', $site) }}">Anuluj</a>
         </div>
     </form>
 @endsection

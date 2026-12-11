@@ -72,6 +72,23 @@
         </ul>
     @endif
 
+    <h2>Usługi dodatkowe</h2>
+    @if ($customer->services->isEmpty())
+        <p class="muted">Klient nie ma usług dodatkowych (np. Nextcloud, poczta).</p>
+    @else
+        <ul>
+            @foreach ($customer->services as $service)
+                @php($issues = collect($service->issues())->where('level', '!=', 'info'))
+                <li><a href="{{ route('services.show', $service) }}">{{ $service->name }}</a> — {{ $service->kindLabel() }}@if ($service->host()), {{ $service->host() }}@endif
+                    @if ($service->monitor && $service->health_checked_at)
+                        · <span class="dot {{ $issues->isEmpty() ? 'dot-ok' : ($issues->contains('level', 'error') ? 'dot-danger' : 'dot-warn') }}">{{ $issues->isEmpty() ? 'działa' : $issues->first()['text'] }}</span>
+                    @endif
+                </li>
+            @endforeach
+        </ul>
+    @endif
+    <p><a class="btn secondary" href="{{ route('services.create', ['customer' => $customer->id]) }}">Dodaj usługę dodatkową</a></p>
+
     <h2>Korespondencja z panelu</h2>
     @if ($mails->isEmpty())
         <p class="muted">Z panelu nie wysłano jeszcze maili do tego klienta.</p>

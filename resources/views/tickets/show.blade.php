@@ -103,6 +103,7 @@
                 <dl class="details">
                     <dt>Klient</dt><dd>@if ($ticket->customer)<a href="{{ route('customers.show', $ticket->customer) }}">{{ $ticket->customer->name }}</a>@else nieprzypisany @endif</dd>
                     <dt>Witryna</dt><dd>@if ($ticket->site)<a href="{{ route('sites.show', $ticket->site) }}">{{ $ticket->site->domain }}</a>@else — @endif</dd>
+                    @if ($ticket->service)<dt>Usługa dodatkowa</dt><dd><a href="{{ route('services.show', $ticket->service) }}">{{ $ticket->service->label() }}</a></dd>@endif
                     <dt>Usługa</dt><dd>{{ $ticket->subscription ? $ticket->subscription->product?->name.' — '.$ticket->subscription->site?->domain : '—' }}</dd>
                     <dt>Założone</dt><dd>{{ $ticket->created_at->format('d.m.Y H:i') }}</dd>
                     @if ($ticket->closed_at)<dt>Zamknięte</dt><dd>{{ $ticket->closed_at->format('d.m.Y H:i') }}</dd>@endif
@@ -128,8 +129,10 @@
                     @include('partials.field', ['name' => 'customer_id', 'label' => 'Klient', 'type' => 'select', 'options' => $customers, 'placeholder' => '— nieprzypisany —', 'value' => $ticket->customer_id])
                     @include('partials.field', ['name' => 'site_id', 'label' => 'Witryna', 'type' => 'select', 'options' => $sites, 'placeholder' => '— brak —', 'value' => $ticket->site_id,
                         'hint' => $ticket->customer ? 'Witryny tego klienta.' : 'Witryna podpowie klienta.'])
+                    @include('partials.field', ['name' => 'service_id', 'label' => 'Usługa dodatkowa', 'type' => 'select', 'options' => $services, 'placeholder' => '— brak —', 'value' => $ticket->service_id,
+                        'hint' => 'Np. Nextcloud albo poczta klienta.'])
                     @include('partials.field', ['name' => 'subscription_id', 'label' => 'Usługa', 'type' => 'select', 'options' => $subscriptions, 'placeholder' => '— brak —', 'value' => $ticket->subscription_id,
-                        'hint' => $subscriptions->isEmpty() ? 'Usługi pojawią się po przypisaniu klienta z witrynami.' : 'Gdy zgłoszenie dotyczy innej usługi niż sama witryna (hosting, opieka, moduł).'])
+                        'hint' => $subscriptions->isEmpty() ? 'Usługi pojawią się po przypisaniu klienta z witrynami.' : 'Opłata, której dotyczy zgłoszenie (hosting, opieka, moduł, opłata usługi dodatkowej).'])
                     <button type="submit" class="btn secondary">Zapisz przypisanie</button>
                 </form>
                 <p class="hint">Kolejne wiadomości z adresu {{ $ticket->requester_email }} trafią do tego samego klienta.</p>

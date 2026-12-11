@@ -145,7 +145,7 @@ final class InvoiceXml
             $this->add($pay, 'FormaPlatnosci', '6');
         }
 
-        $footer = 'Zamówienie '.$order->number.($order->site ? ', witryna '.$order->site->domain : '').'.';
+        $footer = 'Zamówienie '.$order->number.($order->site ? ', witryna '.$order->site->domain : ($order->service ? ', usługa '.$order->service->label() : '')).'.';
         $this->add($this->add($this->add($root, 'Stopka'), 'Informacje'), 'StopkaFaktury', $footer);
 
         return $this->doc->saveXML();

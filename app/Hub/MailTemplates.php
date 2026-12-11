@@ -5,6 +5,7 @@ namespace App\Hub;
 use App\Hub\Tickets\MimeMessage;
 use App\Models\MailTemplate;
 use App\Models\Order;
+use App\Models\Service;
 use App\Models\Site;
 
 /** Uzupełnia szablon maila danymi witryny, klienta, wersji demo i ostatniej płatności do zapłaty. */
@@ -26,6 +27,7 @@ class MailTemplates
         'platnosc_kwota' => 'kwota brutto tej płatności',
         'platnosc_link' => 'link do strony płatności',
         'termin' => 'termin tej płatności',
+        'usluga' => 'usługi dodatkowe klienta z adresami, np. Nextcloud (https://nc.example.org)',
         'podpis' => 'imię i nazwisko zalogowanego użytkownika panelu',
     ];
 
@@ -51,6 +53,8 @@ class MailTemplates
             'platnosc_kwota' => $order ? $order->grossLabel() : '',
             'platnosc_link' => $order ? $order->payUrl() : '',
             'termin' => (string) $order?->due_on?->format('d.m.Y'),
+            'usluga' => $site->customer ? $site->customer->services()->get()
+                ->map(fn (Service $s) => $s->name.($s->url ? " ({$s->url})" : ''))->implode(', ') : '',
             'podpis' => (string) ($signature ?? auth()->user()?->name),
         ];
     }

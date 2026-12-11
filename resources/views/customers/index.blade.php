@@ -11,6 +11,7 @@
             $sel('payments', \App\Hub\CustomerFilter::PAYMENTS, 'Płatności', 'Dowolne'),
             $sel('demo', \App\Hub\CustomerFilter::DEMO, 'Wersja demo', 'Dowolna'),
             $sel('email', \App\Hub\CustomerFilter::EMAIL, 'E-mail', 'Dowolny'),
+            $sel('extra', ['any' => 'Dowolna'] + \App\Models\Service::KINDS, 'Usługa dodatkowa', 'Bez znaczenia'),
         ];
     @endphp
     <div class="page-head">

@@ -11,6 +11,7 @@ use App\Http\Controllers\MailTemplateController;
 use App\Http\Controllers\OrderController;
 use App\Http\Controllers\PaymentPageController;
 use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\SiteController;
 use App\Http\Controllers\SubscriptionController;
@@ -92,6 +93,12 @@ Route::middleware('auth')->group(function () {
     Route::get('uslugi/{subscription}/edytuj', [SubscriptionController::class, 'edit'])->name('subscriptions.edit');
     Route::put('uslugi/{subscription}', [SubscriptionController::class, 'update'])->name('subscriptions.update');
     Route::post('uslugi/{subscription}/zakoncz', [SubscriptionController::class, 'cancel'])->name('subscriptions.cancel');
+
+    Route::resource('uslugi-dodatkowe', ServiceController::class)
+        ->parameters(['uslugi-dodatkowe' => 'service'])
+        ->names('services');
+    Route::post('uslugi-dodatkowe/{service}/sprawdz', [ServiceController::class, 'check'])->middleware('throttle:20,1')->name('services.check');
+    Route::post('uslugi-dodatkowe/{service}/oplaty', [SubscriptionController::class, 'storeForService'])->name('subscriptions.store-service');
 
     Route::get('platnosci', [OrderController::class, 'index'])->name('orders.index');
     Route::get('platnosci/nowa', [OrderController::class, 'create'])->name('orders.create');

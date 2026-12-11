@@ -22,7 +22,7 @@ class Subscription extends Model
         'cancelled' => 'Zakończona',
     ];
 
-    protected $fillable = ['site_id', 'product_id', 'starts_on', 'expires_on', 'price_net', 'notes'];
+    protected $fillable = ['site_id', 'service_id', 'product_id', 'starts_on', 'expires_on', 'price_net', 'notes'];
 
     protected $hidden = ['module_key'];
 
@@ -44,6 +44,33 @@ class Subscription extends Model
     public function site(): BelongsTo
     {
         return $this->belongsTo(Site::class);
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    /** Czego dotyczy opłata: witryna albo usługa dodatkowa. */
+    public function owner(): Site|Service|null
+    {
+        return $this->site_id ? $this->site : $this->service;
+    }
+
+    /** Domena witryny albo opis usługi dodatkowej. */
+    public function ownerLabel(): string
+    {
+        return $this->site_id ? (string) $this->site?->domain : (string) $this->service?->label();
+    }
+
+    public function ownerUrl(): string
+    {
+        return $this->site_id ? route('sites.show', $this->site_id) : route('services.show', $this->service_id);
+    }
+
+    public function customerId(): ?int
+    {
+        return $this->site_id ? $this->site?->customer_id : $this->service?->customer_id;
     }
 
     public function product(): BelongsTo

@@ -173,7 +173,7 @@
         <div>
             @if ($seller['vat_note'])<p>{{ $seller['vat_note'] }}</p>@endif
             @unless ($isInvoice)<p>Faktura proforma nie jest fakturą VAT. Fakturę wystawimy po zaksięgowaniu wpłaty.</p>@endunless
-            @if ($order->site)<p>Dotyczy witryny {{ $order->site->domain }}.</p>@endif
+            @if ($order->site)<p>Dotyczy witryny {{ $order->site->domain }}.</p>@elseif ($order->service)<p>Dotyczy usługi {{ $order->service->label() }}.</p>@endif
             @if ($order->ksef_number)<p>Faktura wystawiona w Krajowym Systemie e-Faktur, numer KSeF: {{ $order->ksef_number }}.</p>@endif
         </div>
         @if ($ksefUrl)

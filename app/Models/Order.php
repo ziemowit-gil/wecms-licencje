@@ -30,7 +30,7 @@ class Order extends Model
         'auto' => 'odnowienie automatyczne',
     ];
 
-    protected $fillable = ['customer_id', 'site_id', 'source', 'due_on', 'notes'];
+    protected $fillable = ['customer_id', 'site_id', 'service_id', 'source', 'due_on', 'notes'];
 
     protected function casts(): array
     {
@@ -57,6 +57,17 @@ class Order extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function service(): BelongsTo
+    {
+        return $this->belongsTo(Service::class);
+    }
+
+    /** Domena witryny albo opis usługi dodatkowej, której dotyczy zamówienie. */
+    public function ownerLabel(): ?string
+    {
+        return $this->site?->domain ?? $this->service?->label();
     }
 
     public function site(): BelongsTo

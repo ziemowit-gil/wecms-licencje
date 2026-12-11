@@ -7,6 +7,7 @@ use App\Hub\Tickets\MimeMessage;
 use App\Hub\Tickets\Outbox;
 use App\Models\Activity;
 use App\Models\Customer;
+use App\Models\Service;
 use App\Models\Site;
 use App\Models\Subscription;
 use App\Models\Ticket;
@@ -27,7 +28,7 @@ class TicketController extends Controller
         $siteId = $request->query('witryna');
         $search = trim((string) $request->query('q', ''));
 
-        $query = Ticket::with('customer', 'site', 'subscription.product')
+        $query = Ticket::with('customer', 'site', 'service', 'subscription.product')
             ->when(array_key_exists($status, Ticket::STATUSES), fn ($q) => $q->where('status', $status))
             ->when($status === 'aktywne', fn ($q) => $q->active())
             ->when($customerId === 'brak', fn ($q) => $q->whereNull('customer_id'))
@@ -55,17 +56,20 @@ class TicketController extends Controller
 
     public function show(Ticket $ticket)
     {
-        $ticket->load('messages.user', 'messages.attachments', 'customer', 'site', 'subscription.product', 'subscription.site');
+        $ticket->load('messages.user', 'messages.attachments', 'customer', 'site', 'service', 'subscription.product', 'subscription.site');
         $customerSites = $ticket->customer ? $ticket->customer->sites()->get() : collect();
-        $subscriptions = Subscription::with('product', 'site')
-            ->whereIn('site_id', $customerSites->pluck('id')->push($ticket->site_id)->filter())
+        $customerServices = $ticket->customer ? $ticket->customer->services()->get() : collect();
+        $subscriptions = Subscription::with('product', 'site', 'service')
+            ->where(fn ($q) => $q->whereIn('site_id', $customerSites->pluck('id')->push($ticket->site_id)->filter())
+                ->orWhereIn('service_id', $customerServices->pluck('id')->push($ticket->service_id)->filter()))
             ->orderBy('cancelled_at')->get();
 
         return view('tickets.show', [
             'ticket' => $ticket,
             'customers' => Customer::orderBy('name')->pluck('name', 'id'),
             'sites' => ($customerSites->isNotEmpty() ? $customerSites : Site::orderBy('domain')->get())->pluck('domain', 'id'),
-            'subscriptions' => $subscriptions->mapWithKeys(fn (Subscription $s) => [$s->id => $s->product->name.' — '.$s->site->domain.($s->isValid() ? '' : ' ('.mb_strtolower($s->statusLabel()).')')]),
+            'services' => ($customerServices->isNotEmpty() ? $customerServices : Service::orderBy('name')->get())->mapWithKeys(fn ($s) => [$s->id => $s->kindLabel().': '.$s->label()]),
+            'subscriptions' => $subscriptions->mapWithKeys(fn (Subscription $s) => [$s->id => $s->product->name.' — '.$s->ownerLabel().($s->isValid() ? '' : ' ('.mb_strtolower($s->statusLabel()).')')]),
             'others' => Ticket::where('id', '!=', $ticket->id)->where(fn ($q) => $q->where('requester_email', $ticket->requester_email)
                 ->when($ticket->customer_id, fn ($w) => $w->orWhere('customer_id', $ticket->customer_id)))->latest('last_message_at')->limit(10)->get(),
         ]);
@@ -118,29 +122,37 @@ class TicketController extends Controller
         $data = $request->validate([
             'customer_id' => ['nullable', 'integer', 'exists:customers,id'],
             'site_id' => ['nullable', 'integer', 'exists:sites,id'],
+            'service_id' => ['nullable', 'integer', 'exists:services,id'],
             'subscription_id' => ['nullable', 'integer', 'exists:subscriptions,id'],
-        ], [], ['customer_id' => 'klient', 'site_id' => 'witryna', 'subscription_id' => 'usługa']);
+        ], [], ['customer_id' => 'klient', 'site_id' => 'witryna', 'service_id' => 'usługa dodatkowa', 'subscription_id' => 'usługa']);
 
         $customerId = $data['customer_id'] ?? null;
         $site = isset($data['site_id']) ? Site::find($data['site_id']) : null;
-        $subscription = isset($data['subscription_id']) ? Subscription::with('site')->find($data['subscription_id']) : null;
+        $service = isset($data['service_id']) ? Service::find($data['service_id']) : null;
+        $subscription = isset($data['subscription_id']) ? Subscription::with('site', 'service')->find($data['subscription_id']) : null;
         $site ??= $subscription?->site;
-        $customerId ??= $site?->customer_id;
+        $service ??= $site ? null : $subscription?->service;
+        $customerId ??= $site?->customer_id ?? $service?->customer_id;
 
         $errors = [];
         if ($site && $customerId && $site->customer_id !== (int) $customerId) {
             $errors[isset($data['site_id']) ? 'site_id' : 'subscription_id'] = isset($data['site_id'])
                 ? 'Ta witryna należy do innego klienta.' : 'Ta usługa należy do innego klienta.';
         }
+        if ($service && $customerId && $service->customer_id !== (int) $customerId) {
+            $errors[isset($data['service_id']) ? 'service_id' : 'subscription_id'] = 'Ta usługa dodatkowa należy do innego klienta.';
+        }
         if ($subscription && $site && $subscription->site_id !== $site->id) {
             $errors['subscription_id'] = 'Ta usługa dotyczy innej witryny.';
+        } elseif ($subscription && $service && $subscription->service_id !== $service->id) {
+            $errors['subscription_id'] = 'Ta opłata dotyczy innej usługi dodatkowej.';
         }
         if ($errors) {
             return back()->withErrors($errors)->withInput();
         }
 
         // Zmiana klienta bez wskazania witryny czyści witrynę i usługę poprzedniego klienta.
-        $ticket->forceFill(['customer_id' => $customerId, 'site_id' => $site?->id, 'subscription_id' => $subscription?->id])->save();
+        $ticket->forceFill(['customer_id' => $customerId, 'site_id' => $site?->id, 'service_id' => $service?->id, 'subscription_id' => $subscription?->id])->save();
 
         return redirect()->route('tickets.show', $ticket)->with('status', 'Zapisano przypisanie zgłoszenia.');
     }
