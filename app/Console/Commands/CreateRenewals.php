@@ -52,7 +52,7 @@ class CreateRenewals extends Command
                         ."Przygotowaliśmy zamówienie odnowienia {$order->number} na kwotę {$order->grossLabel()} brutto.\n"
                         ."Zapłacić można tutaj: {$order->payUrl()}\n\n"
                         .($site instanceof Site ? "Stan licencji widać też w panelu CMS: System → Licencje i płatności.\n" : '')),
-                        fn ($m) => $m->to($site->customer->email)->subject(($site instanceof Site ? 'Odnowienie usług weCMS — ' : 'Odnowienie usługi — ').$label)
+                        fn ($m) => $m->to($site->customer->email)->subject(($site instanceof Site ? 'Odnowienie usług SektorCMS — ' : 'Odnowienie usługi — ').$label)
                     );
                     $order->forceFill(['reminded_at' => now()])->save();
                 } catch (Throwable $e) {

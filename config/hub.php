@@ -1,11 +1,11 @@
 <?php
 
-/** Usługa SaaS dla instalacji weCMS: witryny, usługi, płatności. */
+/** Usługa SaaS dla instalacji SektorCMS: witryny, usługi, płatności. */
 return [
     // Publiczna strona /darmowy-token: każdy może zarejestrować instalację wersji bezpłatnej i dostać token.
     'public_tokens' => (bool) env('HUB_PUBLIC_TOKENS', true),
 
-    // Stan instalacji. Najnowsza wersja weCMS: pusta = najwyższa zgłoszona przez instalacje.
+    // Stan instalacji. Najnowsza wersja SektorCMS: pusta = najwyższa zgłoszona przez instalacje.
     'latest_cms_version' => env('HUB_LATEST_CMS_VERSION', ''),
     'min_php' => env('HUB_MIN_PHP', '8.3'),
     'ssl_warn_days' => (int) env('HUB_SSL_WARN_DAYS', 14),

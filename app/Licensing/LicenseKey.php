@@ -3,7 +3,7 @@
 namespace App\Licensing;
 
 /**
- * Format klucza weCMS — MUSI zgadzać się z App\Support\LicenseValidator w feer-web:
+ * Format klucza SektorCMS — MUSI zgadzać się z App\Support\LicenseValidator w feer-web:
  *
  *   WCMS-<base32(payload JSON) w blokach po 8>.<base32(podpis RSA SHA-256) w blokach po 8>
  *

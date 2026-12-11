@@ -5,7 +5,7 @@
         <h1>Usługi dodatkowe</h1>
         <a class="btn" href="{{ route('services.create') }}">Dodaj usługę</a>
     </div>
-    <p class="muted">Usługi klientów poza weCMS, np. Nextcloud albo poczta: opłaty i odnowienia, płatności, zgłoszenia i sprawdzanie działania co godzinę.</p>
+    <p class="muted">Usługi klientów poza SektorCMS, np. Nextcloud albo poczta: opłaty i odnowienia, płatności, zgłoszenia i sprawdzanie działania co godzinę.</p>
 
     <form method="get" class="filter-bar" role="search" aria-label="Filtruj usługi dodatkowe">
         <div class="field field-wide">

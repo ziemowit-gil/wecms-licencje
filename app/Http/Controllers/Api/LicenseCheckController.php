@@ -12,7 +12,7 @@ use Illuminate\Http\Request;
 /**
  * POST /api/v1/licenses/check  {key, domain}
  *
- * Dla instalacji weCMS, które chcą sprawdzać licencję online — klucz weryfikuje się
+ * Dla instalacji SektorCMS, które chcą sprawdzać licencję online — klucz weryfikuje się
  * też offline (podpis), ale tylko tu widać unieważnienie i zastąpienie nowym kluczem.
  * Odpowiedź nie zdradza danych klienta.
  */

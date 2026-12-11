@@ -8,7 +8,7 @@
         <p>Klucz prywatny: <code>{{ $signer->path() }}</code>. Zrób jego kopię zapasową — bez niego nie wystawisz
             kluczy zgodnych z już działającymi instalacjami.</p>
 
-        <h3>Do pliku <code>.env</code> każdej instalacji weCMS</h3>
+        <h3>Do pliku <code>.env</code> każdej instalacji SektorCMS</h3>
         <div class="key-box" id="env-line">{{ $envLine }}</div>
         <div class="actions" style="margin-top:.75rem">
             <button type="button" class="btn secondary" data-copy="#env-line">Kopiuj</button>
@@ -17,7 +17,7 @@
     @else
         <div class="alert warn" role="status">
             Brak klucza prywatnego w <code>{{ $signer->path() }}</code>. Wygeneruj go na serwerze:
-            <code>php artisan licencje:keypair</code> — albo, jeśli instalacje weCMS mają już <code>LICENSE_PUBLIC_KEY</code>,
+            <code>php artisan licencje:keypair</code> — albo, jeśli instalacje SektorCMS mają już <code>LICENSE_PUBLIC_KEY</code>,
             wgraj pasujący klucz prywatny i ustaw ścieżkę w <code>LICENSE_PRIVATE_KEY_PATH</code>.
         </div>
     @endif

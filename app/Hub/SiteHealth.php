@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Http;
 use Throwable;
 
 /**
- * Stan instalacji weCMS: co wiemy z raportu CMS (wersja, PHP, ostatni kontakt) i ze sprawdzenia
+ * Stan instalacji SektorCMS: co wiemy z raportu CMS (wersja, PHP, ostatni kontakt) i ze sprawdzenia
  * strony z zewnątrz (kod HTTP, czas odpowiedzi, ważność certyfikatu SSL). `hub:check-sites` co godzinę.
  */
 final class SiteHealth
@@ -24,7 +24,7 @@ final class SiteHealth
         $start = microtime(true);
         try {
             $response = Http::timeout((int) config('hub.health_timeout', 10))->withoutRedirecting()
-                ->withHeaders(['User-Agent' => 'weCMS-hub-monitor'])->get($base.'/');
+                ->withHeaders(['User-Agent' => 'SektorCMS-hub-monitor'])->get($base.'/');
             $result['http'] = $response->status();
             $result['ms'] = (int) round((microtime(true) - $start) * 1000);
         } catch (Throwable $e) {
@@ -58,7 +58,7 @@ final class SiteHealth
         }
     }
 
-    /** Najnowsza wersja weCMS: z konfiguracji albo najwyższa zgłoszona przez instalacje. */
+    /** Najnowsza wersja SektorCMS: z konfiguracji albo najwyższa zgłoszona przez instalacje. */
     public static function latestVersion(): ?string
     {
         if ($configured = config('hub.latest_cms_version')) {
@@ -92,7 +92,7 @@ final class SiteHealth
         $version = (string) ($report['cms_version'] ?? '');
         $latest = self::latestVersion();
         if ($version !== '' && $latest && version_compare($version, $latest, '<')) {
-            $out[] = ['level' => 'warn', 'text' => "Starsza wersja weCMS {$version} (najnowsza {$latest})."];
+            $out[] = ['level' => 'warn', 'text' => "Starsza wersja SektorCMS {$version} (najnowsza {$latest})."];
         }
 
         $php = (string) ($report['php'] ?? '');

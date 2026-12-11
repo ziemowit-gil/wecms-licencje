@@ -10,7 +10,7 @@ use RuntimeException;
 use ZipArchive;
 
 /**
- * Paczka instalacyjna weCMS dla witryny: aktualne pliki (wzorcowe archiwum z feer-web,
+ * Paczka instalacyjna SektorCMS dla witryny: aktualne pliki (wzorcowe archiwum z feer-web,
  * scripts/wecms-package.sh) + .env z kluczem licencji i adresem + instrukcja instalacji.
  */
 final class PackageBuilder
@@ -35,7 +35,7 @@ final class PackageBuilder
         $zip->close();
 
         return [
-            'version' => $comment !== '' ? $comment : 'weCMS',
+            'version' => $comment !== '' ? $comment : 'SektorCMS',
             'built' => date('d.m.Y H:i', (int) filemtime($path)),
             'size' => (int) filesize($path),
         ];
@@ -53,7 +53,7 @@ final class PackageBuilder
     {
         $base = self::basePath();
         if (! is_file($base)) {
-            throw new RuntimeException('Brak wzorcowej paczki weCMS ('.$base.'). Wgraj ją skryptem scripts/wecms-package.sh z feer-web.');
+            throw new RuntimeException('Brak wzorcowej paczki SektorCMS ('.$base.'). Wgraj ją skryptem scripts/wecms-package.sh z feer-web.');
         }
 
         $target = tempnam(sys_get_temp_dir(), 'wecms-pkg');
@@ -61,7 +61,7 @@ final class PackageBuilder
 
         $zip = new ZipArchive;
         if ($zip->open($target) !== true) {
-            throw new RuntimeException('Nie udało się otworzyć paczki weCMS.');
+            throw new RuntimeException('Nie udało się otworzyć paczki SektorCMS.');
         }
 
         $root = $this->rootPrefix($zip);
@@ -131,13 +131,13 @@ final class PackageBuilder
             : 'bezpłatna (bez klucza licencji)';
 
         return implode("\n", [
-            'weCMS: instrukcja instalacji',
+            'SektorCMS: instrukcja instalacji',
             '=============================',
             '',
             'Witryna:  '.$site->name,
             'Adres:    https://'.$site->domain,
             'Wersja:   '.$edition,
-            'Paczka:   '.($version !== '' ? $version : 'weCMS').', wydana '.date('d.m.Y'),
+            'Paczka:   '.($version !== '' ? $version : 'SektorCMS').', wydana '.date('d.m.Y'),
             '',
             'Wymagania serwera',
             '-----------------',

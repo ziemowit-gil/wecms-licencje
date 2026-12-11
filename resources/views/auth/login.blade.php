@@ -4,7 +4,7 @@
     @php($logto = \App\Hub\Logto::configured())
     @php($password = \App\Hub\Logto::passwordLoginEnabled())
     <div class="login card">
-        <h1>Licencje weCMS</h1>
+        <h1>Licencje SektorCMS</h1>
         <p class="muted">Zaloguj się, aby zarządzać kluczami licencyjnymi.</p>
         @if ($logto)
             <a class="btn" href="{{ route('login.logto') }}" style="width:100%;justify-content:center">Zaloguj się przez FEER SSO</a>

@@ -1,7 +1,7 @@
 <?php
 
 /**
- * Helpdesk weCMS: zgłoszenia ze skrzynki pomocy (IMAP), odpowiedzi przez kolejkę w bazie.
+ * Helpdesk SektorCMS: zgłoszenia ze skrzynki pomocy (IMAP), odpowiedzi przez kolejkę w bazie.
  * Pobieranie i wysyłka chodzą tylko z crona (`hub:helpdesk-fetch`, `hub:helpdesk-send`):
  * PHP strony na s89 nie ma proc_open. Dane dostępu wyłącznie w .env na serwerze.
  */
@@ -36,7 +36,7 @@ return [
     // Potwierdzenie z numerem zgłoszenia przy nowym zgłoszeniu (nie do automatów i adresów no-reply).
     'auto_reply' => (bool) env('HELPDESK_AUTO_REPLY', true),
 
-    'signature' => env('HELPDESK_SIGNATURE', "Pozdrawiamy\nZespół wsparcia weCMS, Fundacja FEER"),
+    'signature' => env('HELPDESK_SIGNATURE', "Pozdrawiamy\nZespół wsparcia SektorCMS, Fundacja FEER"),
 
     // Załączniki przychodzące: limit jednego pliku (MB). Większe pomijamy z adnotacją w wątku.
     'attachment_max_mb' => (int) env('HELPDESK_ATTACHMENT_MAX_MB', 15),

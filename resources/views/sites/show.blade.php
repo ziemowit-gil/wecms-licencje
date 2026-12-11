@@ -105,7 +105,7 @@
             @endif
             <dl class="details">
                 <dt>Ostatni kontakt</dt><dd>{{ $site->last_seen_at?->format('d.m.Y H:i') ?? '—' }}</dd>
-                @if (! empty($site->last_report['cms_version']))<dt>Wersja weCMS</dt><dd>{{ $site->last_report['cms_version'] }}@if (\App\Hub\SiteHealth::latestVersion()) <span class="muted">(najnowsza {{ \App\Hub\SiteHealth::latestVersion() }})</span>@endif</dd>@endif
+                @if (! empty($site->last_report['cms_version']))<dt>Wersja SektorCMS</dt><dd>{{ $site->last_report['cms_version'] }}@if (\App\Hub\SiteHealth::latestVersion()) <span class="muted">(najnowsza {{ \App\Hub\SiteHealth::latestVersion() }})</span>@endif</dd>@endif
                 @foreach (['edition' => 'Edycja', 'edition_reason' => 'Skąd edycja', 'template' => 'Szablon', 'branch' => 'Gałąź w CMS', 'php' => 'PHP'] as $k => $label)
                     @if (! empty($site->last_report[$k]))<dt>{{ $label }}</dt><dd>{{ $site->last_report[$k] }}</dd>@endif
                 @endforeach
@@ -324,7 +324,7 @@
     <h2 id="paczka">Paczka instalacyjna</h2>
     <div class="card">
         @if ($packageInfo)
-            <p>„Wydaj paczkę” pobiera ZIP z aktualnymi plikami weCMS ({{ $packageInfo['version'] }}, zbudowana {{ $packageInfo['built'] }}),
+            <p>„Wydaj paczkę” pobiera ZIP z aktualnymi plikami SektorCMS ({{ $packageInfo['version'] }}, zbudowana {{ $packageInfo['built'] }}),
                 gotowym plikiem <code>.env</code> dla {{ $site->domain }} i instrukcją instalacji.</p>
             <p>Klucz w paczce:
                 @if ($packageLicense)
@@ -335,7 +335,7 @@
                 @endif
             </p>
         @else
-            <p>Nie ma jeszcze wzorcowej paczki weCMS. Zbuduj ją w feer-web: <code>scripts/wecms-package.sh --upload</code>.</p>
+            <p>Nie ma jeszcze wzorcowej paczki SektorCMS. Zbuduj ją w feer-web: <code>scripts/wecms-package.sh --upload</code>.</p>
         @endif
     </div>
 

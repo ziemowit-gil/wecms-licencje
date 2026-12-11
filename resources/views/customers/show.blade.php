@@ -115,7 +115,7 @@
     <h2>Płatności</h2>
     @include('orders.table', ['orders' => $customer->orders, 'showSite' => true])
 
-    <h2>Klucze weCMS</h2>
+    <h2>Klucze SektorCMS</h2>
     @if ($customer->licenses->isEmpty())
         <p class="muted">Klient nie ma jeszcze kluczy.</p>
         <form method="post" action="{{ route('customers.destroy', $customer) }}"

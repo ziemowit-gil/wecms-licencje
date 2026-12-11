@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>@yield('title') — weCMS: licencje i płatności</title>
+    <title>@yield('title') — SektorCMS: licencje i płatności</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
     <link rel="stylesheet" href="{{ asset('css/panel.css').'?v='.filemtime(public_path('css/panel.css')) }}">
@@ -31,13 +31,13 @@
                     ['products.index', 'Cennik', 'products.*', 'M20 12l-8 8-9-9V3h8zM7.5 7.5h.01'],
                 ],
                 'Licencje' => [
-                    ['licenses.index', 'Klucze weCMS', 'licenses.*', 'M15 7a4 4 0 1 1-3.9 5H3v3h3v3h3v-3h2.1A4 4 0 0 1 15 7z'],
+                    ['licenses.index', 'Klucze SektorCMS', 'licenses.*', 'M15 7a4 4 0 1 1-3.9 5H3v3h3v3h3v-3h2.1A4 4 0 0 1 15 7z'],
                     ['settings', 'Ustawienia', 'settings', 'M12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6zM19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15.1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V4a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z'],
                 ],
             ];
         @endphp
         <aside class="sidebar">
-            <a class="logo" href="{{ route('dashboard') }}"><span class="logo-mark" aria-hidden="true">we</span><span>weCMS<small>licencje i płatności</small></span></a>
+            <a class="logo" href="{{ route('dashboard') }}"><span class="logo-mark" aria-hidden="true">S</span><span>SektorCMS<small>licencje i płatności</small></span></a>
             <details class="nav-toggle" open>
                 <summary>Menu</summary>
                 <nav aria-label="Menu główne">

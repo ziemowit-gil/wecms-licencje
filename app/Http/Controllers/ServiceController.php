@@ -11,7 +11,7 @@ use App\Models\Service;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
-/** Usługi dodatkowe klientów poza weCMS (Nextcloud, poczta, hosting, inne). */
+/** Usługi dodatkowe klientów poza SektorCMS (Nextcloud, poczta, hosting, inne). */
 class ServiceController extends Controller
 {
     public function index(Request $request)

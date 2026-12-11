@@ -23,7 +23,7 @@ final class ServiceHealth
             return $result;
         }
 
-        $http = fn () => Http::timeout((int) config('hub.health_timeout', 10))->withHeaders(['User-Agent' => 'weCMS-hub-monitor']);
+        $http = fn () => Http::timeout((int) config('hub.health_timeout', 10))->withHeaders(['User-Agent' => 'SektorCMS-hub-monitor']);
         $start = microtime(true);
         try {
             $response = $http()->withoutRedirecting()->get($url.'/');

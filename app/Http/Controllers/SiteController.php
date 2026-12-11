@@ -93,7 +93,7 @@ class SiteController extends Controller
         return redirect()->route('sites.index')->with('status', 'Witryna usunięta. Płatności zostały w historii, usługi usunięto.');
     }
 
-    /** „Wydaj paczkę”: aktualne pliki weCMS + .env z kluczem + instrukcja, jako ZIP do pobrania. */
+    /** „Wydaj paczkę”: aktualne pliki SektorCMS + .env z kluczem + instrukcja, jako ZIP do pobrania. */
     public function package(Site $site, PackageBuilder $builder)
     {
         $license = PackageBuilder::licenseFor($site);

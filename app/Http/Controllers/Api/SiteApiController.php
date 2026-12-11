@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use InvalidArgumentException;
 
 /**
- * API dla instalacji weCMS (moduł „Licencje i płatności” w CMS). Uwierzytelnienie: Authorization: Bearer <token witryny>.
+ * API dla instalacji SektorCMS (moduł „Licencje i płatności” w CMS). Uwierzytelnienie: Authorization: Bearer <token witryny>.
  *
  *  POST /api/v1/sites/sync   {report: {...}} → stan witryny (SiteSnapshot)
  *  POST /api/v1/orders       {product} albo {subscription} → {number, pay_url}

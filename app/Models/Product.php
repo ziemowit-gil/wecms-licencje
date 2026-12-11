@@ -5,11 +5,11 @@ namespace App\Models;
 use App\Hub\Money;
 use Illuminate\Database\Eloquent\Model;
 
-/** Pozycja cennika: wersja płatna weCMS, licencja modułu, szablon, hosting albo usługa. */
+/** Pozycja cennika: wersja płatna SektorCMS, licencja modułu, szablon, hosting albo usługa. */
 class Product extends Model
 {
     public const TYPES = [
-        'edition' => 'Wersja płatna weCMS',
+        'edition' => 'Wersja płatna SektorCMS',
         'module' => 'Licencja modułu',
         'template' => 'Szablon',
         'hosting' => 'Hosting',

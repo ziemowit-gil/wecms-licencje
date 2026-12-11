@@ -2,7 +2,7 @@
     $report = $site->last_report ?? [];
     $m = fn (?int $g) => $g === null ? 'do ustalenia' : \App\Hub\Money::format($g);
     $known = [
-        'donations_module' => 'Darowizny', 'support' => 'Wsparcie', 'contact' => 'Kontakt', 'wecms_hub' => 'Licencje i płatności (weCMS)',
+        'donations_module' => 'Darowizny', 'support' => 'Wsparcie', 'contact' => 'Kontakt', 'wecms_hub' => 'Licencje i płatności (SektorCMS)',
         'reports' => 'Sprawozdania', 'technical_pages' => 'Strony techniczne', 'bip' => 'BIP', 'newsletter' => 'Newsletter', 'shop' => 'Sklep',
         'blog' => 'Blog', 'podcasts' => 'Podcasty', 'events' => 'Wydarzenia', 'projects' => 'Projekty',
     ];
@@ -89,7 +89,7 @@
 <main id="main" class="sum">
     <header class="sum-top">
         <div>
-            <p>Zestawienie witryny weCMS</p>
+            <p>Zestawienie witryny SektorCMS</p>
             <h1>{{ $site->name }}</h1>
         </div>
         <div class="date">{{ $site->domain }}<br>stan na {{ now()->format('d.m.Y') }}</div>
@@ -108,7 +108,7 @@
     <h2>Ustawienia instalacji</h2>
     @if ($report)
         <table class="sum-kv"><tbody>
-            <tr><th scope="row">Wersja weCMS</th><td>{{ $report['cms_version'] ?? '—' }}</td></tr>
+            <tr><th scope="row">Wersja SektorCMS</th><td>{{ $report['cms_version'] ?? '—' }}</td></tr>
             <tr><th scope="row">Wersja</th><td>{{ $site->permanent ? 'pełna na stałe (nasza instalacja)' : (($report['edition'] ?? '') === 'pro' ? 'płatna (pełna)' : 'darmowa') }}</td></tr>
             <tr><th scope="row">Szablon</th><td>{{ $report['template'] ?? '—' }}</td></tr>
             <tr><th scope="row">PHP / Laravel</th><td>{{ $report['php'] ?? '—' }} / {{ $report['laravel'] ?? '—' }}</td></tr>
@@ -192,7 +192,7 @@
         @endif
     @endif
 
-    <p class="sum-foot">Zestawienie z usługi weCMS: licencje i płatności ({{ parse_url(config('app.url'), PHP_URL_HOST) }}), {{ now()->format('d.m.Y H:i') }}.</p>
+    <p class="sum-foot">Zestawienie z usługi SektorCMS: licencje i płatności ({{ parse_url(config('app.url'), PHP_URL_HOST) }}), {{ now()->format('d.m.Y H:i') }}.</p>
 </main>
 </body>
 </html>

@@ -9,7 +9,7 @@ class GenerateKeypair extends Command
 {
     protected $signature = 'licencje:keypair {--force : Nadpisz istniejący klucz (unieważnia WSZYSTKIE wydane licencje)}';
 
-    protected $description = 'Wygeneruj parę kluczy RSA do podpisywania licencji weCMS';
+    protected $description = 'Wygeneruj parę kluczy RSA do podpisywania licencji SektorCMS';
 
     public function handle(LicenseSigner $signer): int
     {
@@ -31,7 +31,7 @@ class GenerateKeypair extends Command
         chmod($path, 0600);
 
         $this->info("Zapisano klucz prywatny: {$path}");
-        $this->line('Zrób jego kopię zapasową w bezpiecznym miejscu. Do .env instalacji weCMS:');
+        $this->line('Zrób jego kopię zapasową w bezpiecznym miejscu. Do .env instalacji SektorCMS:');
         $this->line($signer->publicKeyEnvLine());
 
         return self::SUCCESS;

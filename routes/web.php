@@ -24,7 +24,7 @@ Route::post('platnosc/{token}/online', [PaymentPageController::class, 'online'])
 Route::get('platnosc/{token}/dokument/{kind}', [PaymentPageController::class, 'document'])->where(['token' => '[A-Za-z0-9]{40}', 'kind' => 'proforma|faktura'])->name('pay.document');
 Route::get('platnosc/{token}/powrot', [PaymentPageController::class, 'returned'])->where('token', '[A-Za-z0-9]{40}')->name('pay.return');
 
-// Publiczny token dla bezpłatnej wersji weCMS (HUB_PUBLIC_TOKENS=false wyłącza stronę).
+// Publiczny token dla bezpłatnej wersji SektorCMS (HUB_PUBLIC_TOKENS=false wyłącza stronę).
 Route::get('darmowy-token', [FreeTokenController::class, 'show'])->name('free-token.show');
 Route::post('darmowy-token', [FreeTokenController::class, 'store'])->middleware('throttle:5,10')->name('free-token.store');
 

@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-/** Usługa dodatkowa klienta poza weCMS, np. Nextcloud. Ma własne opłaty, płatności, zgłoszenia i sprawdzanie działania. */
+/** Usługa dodatkowa klienta poza SektorCMS, np. Nextcloud. Ma własne opłaty, płatności, zgłoszenia i sprawdzanie działania. */
 class Service extends Model
 {
     public const KINDS = [

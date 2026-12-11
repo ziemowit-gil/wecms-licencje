@@ -3,13 +3,13 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Token dla bezpłatnej wersji weCMS</title>
+    <title>Token dla bezpłatnej wersji SektorCMS</title>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;600;700;800&display=swap">
     <link rel="stylesheet" href="{{ asset('css/panel.css').'?v='.filemtime(public_path('css/panel.css')) }}">
 </head>
 <body>
 <main id="main" class="pay">
-    <h1>Token dla bezpłatnej wersji weCMS</h1>
+    <h1>Token dla bezpłatnej wersji SektorCMS</h1>
 
     @if ($token)
         <div class="alert ok" role="status">
@@ -18,13 +18,13 @@
         </div>
         <h2>Jak połączyć stronę</h2>
         <ol>
-            <li>Zaloguj się do panelu weCMS jako administrator.</li>
+            <li>Zaloguj się do panelu SektorCMS jako administrator.</li>
             <li>Otwórz <strong>System → Licencje i płatności</strong>, wklej token i wybierz <strong>Połącz</strong>.</li>
             <li>Albo dopisz go do pliku <code>.env</code> instalacji: <code>WECMS_HUB_TOKEN=…</code></li>
         </ol>
         <p>Po połączeniu w panelu zobaczysz stan usług, a jeśli zechcesz — zamówisz wersję płatną albo moduły.</p>
     @else
-        <p>Bezpłatna wersja weCMS działa bez klucza licencji. Token łączy Twoją instalację z usługą weCMS:
+        <p>Bezpłatna wersja SektorCMS działa bez klucza licencji. Token łączy Twoją instalację z usługą SektorCMS:
             w panelu zobaczysz dostępne moduły i usługi, a jeśli zechcesz — zamówisz wersję płatną albo moduł bez kontaktu mailowego.</p>
 
         @if ($errors->any())
@@ -48,7 +48,7 @@
                 <li>
                     <input id="f-consent" type="checkbox" name="consent" value="1" @checked(old('consent'))
                         @error('consent') aria-invalid="true" aria-describedby="f-consent-error" @enderror>
-                    <label for="f-consent">Zgadzam się na zapisanie nazwy organizacji, adresu e-mail i domeny w rejestrze instalacji weCMS.</label>
+                    <label for="f-consent">Zgadzam się na zapisanie nazwy organizacji, adresu e-mail i domeny w rejestrze instalacji SektorCMS.</label>
                     @error('consent')<span id="f-consent-error" class="error-text">{{ $message }}</span>@enderror
                 </li>
             </ul>

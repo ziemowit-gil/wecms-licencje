@@ -115,7 +115,7 @@ class LicenseController extends Controller
     public function download(License $license)
     {
         $content = implode("\n", [
-            'Klucz licencyjny weCMS',
+            'Klucz licencyjny SektorCMS',
             'Klient: '.$license->customer->name,
             'Domena: '.$license->domain,
             'Edycja: '.$license->editionLabel(),

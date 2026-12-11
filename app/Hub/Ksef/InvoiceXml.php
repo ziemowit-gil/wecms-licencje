@@ -50,7 +50,7 @@ final class InvoiceXml
         $code->setAttribute('wersjaSchemy', '1-0E');
         $this->add($head, 'WariantFormularza', '3');
         $this->add($head, 'DataWytworzeniaFa', $createdAt->copy()->utc()->format('Y-m-d\TH:i:s\Z'));
-        $this->add($head, 'SystemInfo', 'weCMS: licencje i płatności');
+        $this->add($head, 'SystemInfo', 'SektorCMS: licencje i płatności');
 
         // Sprzedawca
         $p1 = $this->add($root, 'Podmiot1');

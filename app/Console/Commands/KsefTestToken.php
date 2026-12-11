@@ -37,7 +37,7 @@ class KsefTestToken extends Command
         $out = $this->option('out') ?: storage_path('app/private/ksef-test-token.txt');
 
         $key = openssl_pkey_new(['private_key_bits' => 2048, 'private_key_type' => OPENSSL_KEYTYPE_RSA]);
-        $csr = openssl_csr_new(['countryName' => 'PL', 'organizationName' => 'weCMS test', 'organizationIdentifier' => 'VATPL-'.$nip, 'commonName' => 'weCMS test'], $key, ['digest_alg' => 'sha256']);
+        $csr = openssl_csr_new(['countryName' => 'PL', 'organizationName' => 'SektorCMS test', 'organizationIdentifier' => 'VATPL-'.$nip, 'commonName' => 'SektorCMS test'], $key, ['digest_alg' => 'sha256']);
         $cert = openssl_csr_sign($csr, null, $key, 30, ['digest_alg' => 'sha256'], random_int(1, PHP_INT_MAX));
         openssl_x509_export($cert, $certPem);
 
@@ -58,7 +58,7 @@ class KsefTestToken extends Command
         }
         $access = $client->finishAuth($init);
 
-        $token = $client->http()->withToken($access)->post('tokens', ['permissions' => ['InvoiceWrite', 'InvoiceRead'], 'description' => 'weCMS test integracji']);
+        $token = $client->http()->withToken($access)->post('tokens', ['permissions' => ['InvoiceWrite', 'InvoiceRead'], 'description' => 'SektorCMS test integracji']);
         if (! $token->successful()) {
             throw new RuntimeException('Token: '.$token->status().' '.$token->body());
         }

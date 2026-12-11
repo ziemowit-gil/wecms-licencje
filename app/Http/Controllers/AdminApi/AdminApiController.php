@@ -419,7 +419,7 @@ class AdminApiController extends Controller
         return response()->json($o->fresh());
     }
 
-    // ── Klucze weCMS ────────────────────────────────────────────────────────
+    // ── Klucze SektorCMS ────────────────────────────────────────────────────────
 
     public function licenses(Request $request): JsonResponse
     {

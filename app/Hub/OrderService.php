@@ -17,7 +17,7 @@ use InvalidArgumentException;
  * Zamówienia za usługi witryn. Opłacenie:
  *  - odnowienie usługi przesuwa expires_on o okres produktu (od dziś albo od końca, jeśli jeszcze trwa),
  *  - nowy produkt zakłada usługę witryny,
- *  - wersja płatna weCMS (produkt typu edition) dostaje świeży klucz WCMS z nowym terminem — CMS pobiera
+ *  - wersja płatna SektorCMS (produkt typu edition) dostaje świeży klucz WCMS z nowym terminem — CMS pobiera
  *    go sam przy synchronizacji, więc klient niczego nie wkleja.
  */
 class OrderService
@@ -131,7 +131,7 @@ class OrderService
         Activity::log("Zamówienie {$order->number} anulowane.", order: $order);
     }
 
-    /** Usługa „wersja płatna weCMS” → aktualny klucz WCMS dla domeny witryny z terminem usługi. */
+    /** Usługa „wersja płatna SektorCMS” → aktualny klucz WCMS dla domeny witryny z terminem usługi. */
     public function syncEditionLicense(Subscription $sub): void
     {
         if ($sub->product->type !== 'edition' || ! $sub->site_id || ! app(LicenseSigner::class)->configured()) {

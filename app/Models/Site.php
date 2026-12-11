@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Str;
 
-/** Instalacja weCMS (witryna klienta). Łączy się z usługą tokenem API (w bazie tylko skrót). */
+/** Instalacja SektorCMS (witryna klienta). Łączy się z usługą tokenem API (w bazie tylko skrót). */
 class Site extends Model
 {
     public const HOSTING = [

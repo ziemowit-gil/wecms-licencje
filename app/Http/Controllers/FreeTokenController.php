@@ -9,7 +9,7 @@ use App\Models\Site;
 use Illuminate\Http\Request;
 
 /**
- * Publiczna strona: token witryny dla bezpłatnej wersji weCMS. Każdy może zarejestrować swoją
+ * Publiczna strona: token witryny dla bezpłatnej wersji SektorCMS. Każdy może zarejestrować swoją
  * instalację (organizacja, e-mail, domena) i od razu dostaje token do połączenia CMS z usługą.
  * Wersja bezpłatna nie potrzebuje klucza licencji — token daje stan usług, cennik i zamówienia z panelu.
  */

@@ -4,7 +4,7 @@
     <div class="page-head">
         <h1>Pulpit</h1>
         <div class="actions">
-            <a class="btn secondary" href="{{ route('licenses.create') }}">Wystaw klucz weCMS</a>
+            <a class="btn secondary" href="{{ route('licenses.create') }}">Wystaw klucz SektorCMS</a>
             <a class="btn" href="{{ route('sites.create') }}">Dodaj witrynę</a>
         </div>
     </div>
@@ -44,7 +44,7 @@
             </table>
         </div>
     @endif
-    <h2>Klucze weCMS</h2>
+    <h2>Klucze SektorCMS</h2>
     <div class="grid">
         @foreach (\App\Models\License::STATUSES as $key => $label)
             <a class="stat" href="{{ route('licenses.index', ['status' => $key]) }}">
@@ -78,7 +78,7 @@
     @include('orders.table', ['orders' => $pendingOrders, 'showSite' => true])
 
 
-    <h2>Klucze weCMS wygasające w ciągu {{ config('licensing.expiring_days') }} dni</h2>
+    <h2>Klucze SektorCMS wygasające w ciągu {{ config('licensing.expiring_days') }} dni</h2>
     @if ($expiring->isEmpty())
         <p class="muted">Żadna licencja nie wygasa w najbliższym czasie.</p>
     @else

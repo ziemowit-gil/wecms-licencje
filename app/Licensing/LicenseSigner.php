@@ -8,7 +8,7 @@ use RuntimeException;
 /**
  * Podpisywanie i weryfikacja kluczy kluczem prywatnym z config/licensing.php.
  * Klucz publiczny wyliczamy z prywatnego — w panelu „Ustawienia” jest gotowy do
- * wklejenia jako LICENSE_PUBLIC_KEY w instalacjach weCMS.
+ * wklejenia jako LICENSE_PUBLIC_KEY w instalacjach SektorCMS.
  */
 class LicenseSigner
 {
@@ -59,7 +59,7 @@ class LicenseSigner
         return (string) openssl_pkey_get_details($this->privateKey())['key'];
     }
 
-    /** Linia do .env instalacji weCMS. */
+    /** Linia do .env instalacji SektorCMS. */
     public function publicKeyEnvLine(): string
     {
         return 'LICENSE_PUBLIC_KEY="'.str_replace("\n", '\n', trim($this->publicKeyPem())).'"';
