@@ -102,6 +102,7 @@ final class Inbox
                 'cc' => $cc !== '' ? $cc : null,
                 'subject' => Str::limit($mail->subject(), 250, '…'),
                 'body' => $mail->text !== '' ? $mail->text : '(wiadomość bez treści)',
+                'body_html' => $mail->html !== '' ? (HtmlSanitizer::forStorage($mail->html) ?: null) : null,
                 'message_id' => $messageId ?? 'brak-'.hash('sha256', $raw),
                 'in_reply_to' => $mail->referenceIds()[0] ?? null,
                 'references' => implode(' ', $mail->referenceIds()) ?: null,

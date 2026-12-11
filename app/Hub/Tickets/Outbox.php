@@ -20,9 +20,10 @@ use Throwable;
  */
 final class Outbox
 {
-    public static function queueReply(Ticket $ticket, string $body, ?User $user): TicketMessage
+    /** $html: oczyszczony HTML z edytora; wersja tekstowa powstaje z niego. */
+    public static function queueReply(Ticket $ticket, string $html, ?User $user): TicketMessage
     {
-        return self::queue($ticket, 'reply', $body, $user);
+        return self::queue($ticket, 'reply', MimeMessage::htmlToText($html), $user, $html);
     }
 
     public static function queueAutoReply(Ticket $ticket): TicketMessage
@@ -34,7 +35,7 @@ final class Outbox
         return self::queue($ticket, 'auto', $body, null);
     }
 
-    private static function queue(Ticket $ticket, string $type, string $body, ?User $user): TicketMessage
+    private static function queue(Ticket $ticket, string $type, string $body, ?User $user, ?string $html = null): TicketMessage
     {
         $thread = $ticket->messages()->whereNotNull('message_id')->where('type', '!=', 'note')->pluck('message_id')->all();
         $lastIncoming = $ticket->messages()->where('type', 'incoming')->latest('id')->value('message_id');
@@ -48,6 +49,7 @@ final class Outbox
             'to_email' => $ticket->requester_email,
             'subject' => Str::limit('Re: '.preg_replace('/^\s*(re|odp)\s*:\s*/i', '', $subject).' '.$ticket->tag(), 250, ''),
             'body' => rtrim($body),
+            'body_html' => $html,
             'message_id' => 'helpdesk.'.$ticket->id.'.'.Str::lower(Str::random(16)).'@'.self::domain(),
             'in_reply_to' => $lastIncoming,
             'references' => implode(' ', array_slice($thread, -10)) ?: null,
@@ -95,6 +97,28 @@ final class Outbox
         return $text."\n\n--\nZgłoszenie nr {$ticket->id}. Odpowiadając, prosimy zostawić numer {$ticket->tag()} w temacie.\n";
     }
 
+    /** Wersja HTML maila: treść z edytora, podpis, cytat ostatniej wiadomości klienta, numer zgłoszenia. */
+    public static function htmlBody(TicketMessage $message): string
+    {
+        $ticket = $message->ticket;
+        $muted = 'color:#4a4a45';
+        $html = $message->body_html ?: HtmlSanitizer::fromPlainText($message->body);
+        if ($message->type === 'reply' && ($signature = trim((string) config('helpdesk.signature'))) !== '') {
+            $html .= '<p>'.nl2br(e($signature), false).'</p>';
+        }
+        $quoted = $ticket->messages->where('type', 'incoming')->where('id', '<', $message->id)->last();
+        if ($quoted) {
+            [$fresh] = $quoted->splitQuote();
+            $html .= '<p style="'.$muted.'">'.e($quoted->created_at->format('d.m.Y H:i').', '.($quoted->from_name ?: $quoted->from_email)).' napisał(a):</p>'
+                .'<blockquote style="margin:0 0 0 .8em;padding-left:.8em;border-left:3px solid #d6d6d0;'.$muted.'">'
+                .nl2br(e(implode("\n", array_slice(preg_split('/\R/', $fresh), 0, 40))), false).'</blockquote>';
+        }
+        $html .= '<p style="'.$muted.';font-size:13px">Zgłoszenie nr '.$ticket->id.'. Odpowiadając, prosimy zostawić numer '.e($ticket->tag()).' w temacie.</p>';
+
+        return '<!DOCTYPE html><html lang="pl"><head><meta charset="utf-8"><title>'.e($message->subject).'</title></head>'
+            .'<body style="font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:1.5;color:#1d1d1a">'.$html.'</body></html>';
+    }
+
     private static function send(TicketMessage $message): void
     {
         $address = (string) config('helpdesk.address');
@@ -113,7 +137,8 @@ final class Outbox
             $from = (string) config('mail.from.address');
         }
 
-        $mailer->raw(self::body($message), function (Message $m) use ($message, $address, $from) {
+        $mailer->send([], [], function (Message $m) use ($message, $address, $from) {
+            $m->getSymfonyMessage()->text(self::body($message))->html(self::htmlBody($message));
             $m->to($message->to_email)->subject($message->subject)->from($from, (string) config('helpdesk.from_name'));
             if ($address !== '') {
                 $m->replyTo($address, (string) config('helpdesk.from_name'));

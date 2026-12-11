@@ -266,6 +266,13 @@ final class MimeMessage
     public static function htmlToText(string $html): string
     {
         $html = preg_replace('#<(style|script|head)\b[^>]*>.*?</\1>#is', '', $html);
+        $html = preg_replace_callback('#<a\b[^>]*\bhref\s*=\s*(["\'])(.*?)\1[^>]*>(.*?)</a>#is', function ($m) {
+            $label = trim(strip_tags($m[3]));
+            $href = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5, 'UTF-8');
+            $plain = preg_replace('#^mailto:#i', '', $href);
+
+            return $label === '' || $label === $plain || ! preg_match('#^(https?://|mailto:)#i', $href) ? ($label !== '' ? $label : $plain) : $label.' ('.$plain.')';
+        }, $html);
         $html = preg_replace('#<blockquote\b[^>]*>#i', "\n> ", $html);
         $html = preg_replace('#<br\s*/?>#i', "\n", $html);
         $html = preg_replace('#</(p|div|li|tr|h[1-6]|blockquote|table)>#i', "\n", $html);

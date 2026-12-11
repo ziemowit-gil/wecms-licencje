@@ -249,3 +249,12 @@ section[aria-labelledby], h2[id] { scroll-margin-top: 1rem; }
 .msg-files { margin: .6rem 0 0; padding-left: 1.2rem; }
 .plain-list { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; }
 .section-nav a[aria-current="page"] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: 6px; }
+.msg-html { overflow-wrap: anywhere; }
+.msg-html > :first-child { margin-top: 0; }
+.msg-html > :last-child { margin-bottom: 0; }
+.msg-html blockquote { margin: .5rem 0; padding-left: .75rem; border-left: 3px solid var(--line); color: var(--muted); }
+.msg-html table { width: auto; max-width: 100%; }
+.msg-html pre { white-space: pre-wrap; }
+.msg-quote .msg-html { color: var(--muted); border-left: 3px solid var(--line); padding-left: .75rem; margin-top: .4rem; }
+.ck.ck-editor__editable { min-height: 8rem; }
+.ck.ck-editor__editable.ck-focused { outline: 3px solid var(--ink) !important; outline-offset: 2px; }

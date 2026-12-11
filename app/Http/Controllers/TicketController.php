@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Hub\Tickets\HtmlSanitizer;
+use App\Hub\Tickets\MimeMessage;
 use App\Hub\Tickets\Outbox;
 use App\Models\Activity;
 use App\Models\Customer;
@@ -72,11 +74,15 @@ class TicketController extends Controller
     public function reply(Request $request, Ticket $ticket)
     {
         $data = $request->validate([
-            'body' => ['required', 'string', 'max:20000'],
+            'body' => ['required', 'string', 'max:100000'],
             'status' => ['required', Rule::in(array_keys(Ticket::STATUSES))],
         ], [], ['body' => 'treść odpowiedzi', 'status' => 'stan po wysłaniu']);
 
-        Outbox::queueReply($ticket, $data['body'], $request->user());
+        $html = HtmlSanitizer::fromEditor($data['body']);
+        if (trim(MimeMessage::htmlToText($html)) === '') {
+            return back()->withErrors(['body' => 'Wpisz treść odpowiedzi.'])->withInput();
+        }
+        Outbox::queueReply($ticket, $html, $request->user());
         $ticket->forceFill(['last_message_at' => now()])->setStatus($data['status']);
         Activity::log("Odpowiedź w zgłoszeniu #{$ticket->id} ({$ticket->requester_email}).", customer: $ticket->customer, site: $ticket->site);
 
@@ -87,8 +93,13 @@ class TicketController extends Controller
 
     public function note(Request $request, Ticket $ticket)
     {
-        $data = $request->validate(['note' => ['required', 'string', 'max:20000']], [], ['note' => 'treść notatki']);
-        $ticket->messages()->create(['type' => 'note', 'user_id' => $request->user()->id, 'body' => $data['note']]);
+        $data = $request->validate(['note' => ['required', 'string', 'max:100000']], [], ['note' => 'treść notatki']);
+        $html = HtmlSanitizer::fromEditor($data['note']);
+        $text = MimeMessage::htmlToText($html);
+        if (trim($text) === '') {
+            return back()->withErrors(['note' => 'Wpisz treść notatki.'])->withInput();
+        }
+        $ticket->messages()->create(['type' => 'note', 'user_id' => $request->user()->id, 'body' => $text, 'body_html' => $html]);
         $ticket->touch();
 
         return redirect()->route('tickets.show', $ticket)->with('status', 'Notatka dodana. Klient jej nie widzi.');

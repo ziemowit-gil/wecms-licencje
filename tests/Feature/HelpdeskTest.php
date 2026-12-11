@@ -323,4 +323,62 @@ class HelpdeskTest extends TestCase
         );
         $this->assertSame(1, Ticket::count());
     }
+
+    public function test_editor_html_is_sanitized_and_sent_as_multipart(): void
+    {
+        config(['helpdesk.send_enabled' => true, 'helpdesk.auto_reply' => false]);
+        $this->deliver($this->mail('anna@example.org', 'Problem'));
+        $ticket = Ticket::first();
+        $this->actingAs(User::factory()->create());
+
+        $this->post(route('tickets.reply', $ticket), ['body' => '<p>&nbsp;</p>', 'status' => 'pending'])->assertSessionHasErrors('body');
+        $this->post(route('tickets.reply', $ticket), ['status' => 'pending', 'body' => '<p style="color:red" onclick="alert(1)">Proszę <strong>zalogować się</strong> '
+            .'<a href="https://cmslicense.feer.org.pl/pomoc" onmouseover="x()">tutaj</a> i <a href="javascript:alert(1)">nie tu</a>.</p>'
+            .'<script>alert(1)</script><ul><li>krok 1</li></ul><img src="https://tracker.example/x.png" alt="logo"><span class="MsoNormal">Word</span>']);
+
+        $reply = $ticket->messages()->where('type', 'reply')->first();
+        $this->assertStringNotContainsString('script', $reply->body_html);
+        $this->assertStringNotContainsString('onclick', $reply->body_html);
+        $this->assertStringNotContainsString('style=', $reply->body_html);
+        $this->assertStringNotContainsString('javascript:', $reply->body_html);
+        $this->assertStringNotContainsString('<img', $reply->body_html);
+        $this->assertStringNotContainsString('MsoNormal', $reply->body_html);
+        $this->assertStringContainsString('<strong>zalogować się</strong>', $reply->body_html);
+        $this->assertStringContainsString('<a href="https://cmslicense.feer.org.pl/pomoc" rel="noopener noreferrer nofollow">tutaj</a>', $reply->body_html);
+        $this->assertStringContainsString('tutaj (https://cmslicense.feer.org.pl/pomoc)', $reply->body);
+        $this->assertStringContainsString('- krok 1', $reply->body);
+
+        $this->artisan('hub:helpdesk-send')->assertSuccessful();
+        $email = app('mail.manager')->mailer('array')->getSymfonyTransport()->messages()[0]->getOriginalMessage();
+        $this->assertStringContainsString('<strong>zalogować się</strong>', $email->getHtmlBody());
+        $this->assertStringContainsString('<blockquote', $email->getHtmlBody());
+        $this->assertStringContainsString('Zgłoszenie nr '.$ticket->id, $email->getHtmlBody());
+        $this->assertStringContainsString('zalogować się tutaj (https://cmslicense.feer.org.pl/pomoc)', $email->getTextBody());
+
+        $this->post(route('tickets.note', $ticket), ['note' => '<p>Sprawdzić <em>logi</em></p><iframe src="https://zly.example"></iframe>']);
+        $note = $ticket->messages()->where('type', 'note')->first();
+        $this->assertSame('<p>Sprawdzić <em>logi</em></p>', $note->body_html);
+        $this->get(route('tickets.show', $ticket))->assertOk()->assertSee('<em>logi</em>', false)
+            ->assertSee('vendor/ckeditor5/ckeditor.js', false)->assertSee('Alt+F10');
+    }
+
+    public function test_incoming_html_is_shown_cleaned_without_remote_images_and_with_quote_collapsed(): void
+    {
+        $raw = implode("\r\n", [
+            'From: anna@example.org', 'To: cmssupport@feer.org.pl', 'Subject: HTML', 'Message-ID: <html@mail.example>',
+            'MIME-Version: 1.0', 'Content-Type: text/html; charset=UTF-8', '',
+            '<html><head><style>p{color:red}</style></head><body><div dir="ltr"><p onclick="steal()">Nowa <b>treść</b></p>'
+            .'<img src="https://tracker.example/pixel.gif" width="1"><script>alert(1)</script></div>'
+            .'<div class="gmail_quote"><div>W dniu wt. zespół napisał:</div><blockquote>stara odpowiedź</blockquote></div></body></html>',
+            '',
+        ]);
+        $this->deliver($raw);
+        $message = TicketMessage::where('type', 'incoming')->first();
+        $this->assertSame('Nowa treść', strtok($message->body, "\n"));
+
+        $this->actingAs(User::factory()->create());
+        $response = $this->get(route('tickets.show', $message->ticket_id))->assertOk();
+        $response->assertSee('<p>Nowa <b>treść</b></p>', false)->assertSee('Pokaż cytowaną treść')->assertSee('stara odpowiedź');
+        $response->assertDontSee('tracker.example', false)->assertDontSee('steal()', false)->assertDontSee('alert(1)', false)->assertDontSee('color:red', false);
+    }
 }

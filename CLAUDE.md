@@ -25,5 +25,7 @@ Zgłoszenia ze skrzynki pomocy (`tickets`, `ticket_messages`, `ticket_attachment
   uruchomienie bez `--od=RRRR-MM-DD` tylko zapamiętuje ostatni UID. Wątek: In-Reply-To/References → `[#123]` w temacie (ten sam
   nadawca/domena/klient) → „Re:” tego nadawcy z 30 dni. Klient: wcześniejsze zgłoszenie z adresu → `customers.email` → domena witryny.
 - Wysyłka tylko z crona: `hub:helpdesk-send` (`Outbox`, kolejka `ticket_messages.delivery`), bo PHP strony na s89 nie ma proc_open.
+- Odpowiedzi i notatki w CKEditor 5 (41.4.2, lokalnie `public/vendor/ckeditor5`, ta sama wersja co feer-web, bez CDN). HTML przez
+  `HtmlSanitizer` (lista znaczników, bez obrazków i on*), `body_html` + `body` (tekst); mail multipart HTML + tekst.
 - Włączniki `HELPDESK_FETCH_ENABLED`, `HELPDESK_SEND_ENABLED` (config/helpdesk.php). Testy: `HelpdeskTest` (IMAP = atrapa `Mailbox`).
 - Stare wiązanie z FreeScout (`App\Hub\Helpdesk`, `hub:helpdesk-sync`) zostaje jako „Historia w FreeScout” na karcie klienta.

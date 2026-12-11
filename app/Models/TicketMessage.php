@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Hub\Tickets\HtmlSanitizer;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -15,7 +16,7 @@ class TicketMessage extends Model
         'failed' => ['Błąd wysyłki', 'dot-danger'],
     ];
 
-    protected $fillable = ['ticket_id', 'type', 'user_id', 'from_email', 'from_name', 'to_email', 'cc', 'subject', 'body',
+    protected $fillable = ['ticket_id', 'type', 'user_id', 'from_email', 'from_name', 'to_email', 'cc', 'subject', 'body', 'body_html',
         'message_id', 'in_reply_to', 'references', 'delivery', 'attempts', 'error', 'sent_at', 'created_at'];
 
     protected function casts(): array
@@ -52,6 +53,16 @@ class TicketMessage extends Model
             'note' => 'Notatka wewnętrzna: '.($this->user?->name ?? 'zespół'),
             default => $this->type,
         };
+    }
+
+    /** Oczyszczony HTML do wyświetlenia: [nowa część, cytat albo null]; null, gdy wiadomość jest tylko tekstem. */
+    public function htmlParts(): ?array
+    {
+        if (trim((string) $this->body_html) === '') {
+            return null;
+        }
+
+        return HtmlSanitizer::split((string) $this->body_html, $this->type === 'incoming');
     }
 
     /** Treść bez cytatu poprzednich wiadomości: [nowa część, cytat albo null]. */

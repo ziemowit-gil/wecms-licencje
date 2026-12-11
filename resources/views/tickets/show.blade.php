@@ -13,6 +13,7 @@
             <ol class="thread">
                 @foreach ($ticket->messages as $m)
                     @php([$fresh, $quote] = $m->splitQuote())
+                    @php($htmlParts = $m->htmlParts())
                     <li class="msg msg-{{ $m->type }}" id="w{{ $m->id }}">
                         <article aria-labelledby="w{{ $m->id }}-h">
                             <header class="msg-head">
@@ -35,12 +36,23 @@
                                     </form>
                                 @endif
                             @endif
-                            <div class="msg-body">{{ $fresh }}</div>
-                            @if ($quote)
-                                <details class="msg-quote">
-                                    <summary>Pokaż cytowaną treść</summary>
-                                    <div class="msg-body">{{ $quote }}</div>
-                                </details>
+                            @if ($htmlParts && $htmlParts[0] !== '')
+                                {{-- HTML oczyszczony przez HtmlSanitizer (bez skryptów, stylów, obrazków i atrybutów on*). --}}
+                                <div class="msg-html">{!! $htmlParts[0] !!}</div>
+                                @if ($htmlParts[1])
+                                    <details class="msg-quote">
+                                        <summary>Pokaż cytowaną treść</summary>
+                                        <div class="msg-html">{!! $htmlParts[1] !!}</div>
+                                    </details>
+                                @endif
+                            @else
+                                <div class="msg-body">{{ $fresh }}</div>
+                                @if ($quote)
+                                    <details class="msg-quote">
+                                        <summary>Pokaż cytowaną treść</summary>
+                                        <div class="msg-body">{{ $quote }}</div>
+                                    </details>
+                                @endif
                             @endif
                             @if ($m->attachments->isNotEmpty())
                                 <ul class="msg-files" aria-label="Załączniki">
@@ -59,7 +71,7 @@
                 <form method="post" action="{{ route('tickets.reply', $ticket) }}">
                     @csrf
                     @include('partials.field', ['name' => 'body', 'id' => 'reply-body', 'label' => 'Treść odpowiedzi do '.$ticket->requester_email, 'type' => 'textarea', 'rows' => 8,
-                        'hint' => 'Podpis i numer zgłoszenia dodamy sami. Odpowiedź wysyła cron w ciągu minuty.'])
+                        'hint' => 'Podpis i numer zgłoszenia dodamy sami. Odpowiedź wysyła cron w ciągu minuty. Pasek narzędzi edytora: Alt+F10.'])
                     <div class="actions">
                         <div class="field" style="margin:0">
                             <label for="reply-status">Stan po wysłaniu</label>
@@ -78,7 +90,7 @@
                 <h2 id="note-h" class="sub-h">Notatka wewnętrzna</h2>
                 <form method="post" action="{{ route('tickets.note', $ticket) }}">
                     @csrf
-                    @include('partials.field', ['name' => 'note', 'label' => 'Treść notatki', 'type' => 'textarea', 'rows' => 3, 'hint' => 'Widzi ją tylko zespół, nie trafia do klienta.'])
+                    @include('partials.field', ['name' => 'note', 'label' => 'Treść notatki', 'type' => 'textarea', 'rows' => 3, 'hint' => 'Widzi ją tylko zespół, nie trafia do klienta. Pasek narzędzi edytora: Alt+F10.'])
                     <button type="submit" class="btn secondary">Dodaj notatkę</button>
                 </form>
             </section>
@@ -136,3 +148,33 @@
         </aside>
     </div>
 @endsection
+
+@push('scripts')
+<script src="{{ asset('vendor/ckeditor5/ckeditor.js') }}"></script>
+<script src="{{ asset('vendor/ckeditor5/translations/pl.js') }}"></script>
+<script>
+// CKEditor 5 w polach odpowiedzi i notatki. Bez skryptu zostaje zwykłe pole tekstowe (serwer zamienia tekst na akapity).
+document.querySelectorAll('#reply-body, #f-note').forEach(function (textarea) {
+    if (!window.ClassicEditor) return;
+    var label = document.querySelector('label[for="' + textarea.id + '"]');
+    var describedBy = textarea.getAttribute('aria-describedby');
+    ClassicEditor.create(textarea, {
+        language: 'pl',
+        toolbar: ['bold', 'italic', 'link', '|', 'bulletedList', 'numberedList', 'blockQuote', '|', 'undo', 'redo'],
+        removePlugins: ['CKFinder', 'CKFinderUploadAdapter', 'EasyImage', 'CloudServices', 'CKBox', 'Image', 'ImageCaption', 'ImageStyle',
+            'ImageToolbar', 'ImageUpload', 'PictureEditing', 'MediaEmbed', 'Table', 'TableToolbar'],
+        link: { defaultProtocol: 'https://' }
+    }).then(function (editor) {
+        var view = editor.editing.view;
+        view.change(function (writer) {
+            var root = view.document.getRoot();
+            if (label) writer.setAttribute('aria-label', label.textContent.trim(), root);
+            if (describedBy) writer.setAttribute('aria-describedby', describedBy, root);
+            if (textarea.getAttribute('aria-invalid')) writer.setAttribute('aria-invalid', 'true', root);
+        });
+        if (label) label.addEventListener('click', function () { editor.editing.view.focus(); });
+        textarea.form.addEventListener('submit', function () { editor.updateSourceElement(); });
+    }).catch(function (error) { console.error(error); });
+});
+</script>
+@endpush
