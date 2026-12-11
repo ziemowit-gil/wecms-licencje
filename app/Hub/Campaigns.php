@@ -134,7 +134,10 @@ class Campaigns
             try {
                 Mail::html($r->html, function ($m) use ($r, $campaign) {
                     $m->to($r->email, $r->customer_name)->subject($r->subject)->text($r->body);
-                    if ($campaign->user?->email) {
+                    // Odpowiedzi klientów trafiają do helpdesku, gdy jest włączony; inaczej do autora wysyłki.
+                    if (config('helpdesk.address') && config('helpdesk.fetch_enabled')) {
+                        $m->replyTo(config('helpdesk.address'), config('helpdesk.from_name'));
+                    } elseif ($campaign->user?->email) {
                         $m->replyTo($campaign->user->email, $campaign->user->name);
                     }
                 });
@@ -156,6 +159,17 @@ class Campaigns
         }
 
         return $recipients->count();
+    }
+
+    /**
+     * Czy ten proces może wysłać pocztę od razu. Transport sendmail potrzebuje proc_open, które PHP strony WWW
+     * na s89 ma wyłączone (błąd krytyczny, którego nie da się złapać), dlatego wtedy wysyła tylko cron (hub:campaigns).
+     */
+    public static function canSendNow(): bool
+    {
+        $transport = config('mail.mailers.'.config('mail.default').'.transport');
+
+        return $transport !== 'sendmail' || function_exists('proc_open');
     }
 
     /** Czy poczta wysyła naprawdę (a nie do dziennika). */

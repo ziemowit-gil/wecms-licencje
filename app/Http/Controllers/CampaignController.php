@@ -94,6 +94,10 @@ class CampaignController extends Controller
         }
 
         $campaign = Campaigns::create($template, $plan, $filter, $scope, $perSite, $request->boolean('with_footer'), $request->user());
+        if (! Campaigns::canSendNow()) {
+            return redirect()->route('campaigns.show', $campaign)
+                ->with('status', "Wysyłka #{$campaign->id} czeka w kolejce. Maile wyjdą partiami co minutę.");
+        }
         Campaigns::sendBatch($campaign);
 
         return redirect()->route('campaigns.show', $campaign)
@@ -103,6 +107,9 @@ class CampaignController extends Controller
     /** Następna partia od razu (bez czekania na harmonogram). */
     public function sendNow(MailCampaign $campaign)
     {
+        if (! Campaigns::canSendNow()) {
+            return back()->with('status', 'Maile wyjdą z harmonogramu w ciągu minuty (serwer nie pozwala wysyłać ich prosto z panelu).');
+        }
         $n = Campaigns::sendBatch($campaign);
 
         return back()->with('status', "Obsłużono maili: {$n}.");

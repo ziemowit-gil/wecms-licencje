@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Hub\Campaigns;
 use App\Hub\OrderService;
 use App\Models\Activity;
 use App\Models\Customer;
@@ -203,5 +204,18 @@ class CampaignTest extends TestCase
         $plain = $base + ['subject' => 'Życzenia', 'body' => 'Wesołych Świąt, {klient}!'];
         $preview = $this->post(route('campaigns.create'), $plain)->assertOk()->assertSee('Wesołych Świąt, Alfa!');
         $this->assertSame(2, $preview->viewData('toSend')->count());
+    }
+
+    public function test_mailing_replies_go_to_helpdesk(): void
+    {
+        Event::fake([MessageSent::class]);
+        config(['mail.default' => 'array', 'helpdesk.address' => 'cmssupport@feer.example', 'helpdesk.from_name' => 'Wsparcie', 'helpdesk.fetch_enabled' => true]);
+        $this->actingAs(User::factory()->create(['name' => 'Jan Kowalski', 'email' => 'jan@feer.example']));
+        $this->customer('Gamma', 'gamma@example.org');
+
+        $params = ['template' => 'free', 'scope' => 'filter', 'subject' => 'Nowości', 'body' => '<p>Dzień dobry, {klient}.</p>'];
+        $this->post(route('campaigns.store'), $params + ['per_site' => 'first', 'expected' => 1, 'confirm' => 1])->assertRedirect();
+        Event::assertDispatched(MessageSent::class, fn (MessageSent $e) => $e->message->getReplyTo()[0]->getAddress() === 'cmssupport@feer.example');
+        $this->assertTrue(Campaigns::canSendNow());
     }
 }
