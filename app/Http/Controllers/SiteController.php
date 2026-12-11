@@ -175,6 +175,28 @@ class SiteController extends Controller
         return redirect()->route('sites.show', $site)->with('status', 'Zapisano dane wersji demo. '.self::pingCms($site));
     }
 
+    /** Przedłużenie wersji demo: do dnia, o 7 / 14 dni albo o miesiąc. Mail do klienta i administratora. */
+    public function extendDemo(Request $request, Site $site)
+    {
+        abort_unless($site->demo_login, 404);
+        $data = $request->validate([
+            'mode' => ['required', Rule::in(['date', '7', '14', 'month'])],
+            'demo_until' => ['exclude_unless:mode,date', 'required', 'date', 'after_or_equal:today'],
+        ], [], ['demo_until' => 'data ważności']);
+        $previous = $site->demo_until?->format('d.m.Y');
+        $site->extendDemo($data['mode'], $data['demo_until'] ?? null);
+        $sent = \App\Hub\DemoNotifier::extended($site, $previous);
+        $until = $site->demo_until->format('d.m.Y');
+        Activity::log("Wersja demo {$site->domain} przedłużona do {$until}".($previous ? " (było {$previous})" : '').'. Mail: '.($sent ? implode(', ', $sent) : 'nie wysłano').'.', site: $site);
+
+        $status = "Wersja demo ważna do {$until}. ".($sent ? 'Mail wysłany do: '.implode(', ', $sent).'.' : 'Mail nie został wysłany (brak adresu albo błąd poczty).');
+        if (! $site->demo_enabled) {
+            $status .= ' Uwaga: logowanie do wersji demo jest wyłączone.';
+        }
+
+        return redirect()->route('sites.show', $site)->with('status', $status.' '.self::pingCms($site));
+    }
+
     /**
      * Dane wersji demo i konta w CMS. Domyślnie tylko uzupełnia braki: istniejący login i hasło wersji demo
      * oraz istniejące konta zostają bez zmian. „nowe=1” generuje nowe hasła wszędzie.

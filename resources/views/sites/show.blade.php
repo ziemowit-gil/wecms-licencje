@@ -104,7 +104,38 @@
                 <dt>Pasek na stronie</dt><dd>{{ filled($site->demo_bar) ? '„'.$site->demo_bar.'”' : 'bez paska' }}</dd>
                 <dt>Hasło</dt><dd><span data-mask aria-hidden="true">••••••••</span><code data-secret hidden>{{ $site->demo_password }}</code>
                     <button type="button" class="link-btn" data-reveal aria-pressed="false" style="margin-left:.5rem">Pokaż hasło</button></dd>
+                <dt>Ważna do</dt><dd>
+                    @if (! $site->demo_until)
+                        bez terminu
+                    @elseif ($site->demoExpired())
+                        <strong style="color:var(--danger)">{{ $site->demo_until->format('d.m.Y') }} — demo straciło ważność</strong>
+                    @else
+                        {{ $site->demo_until->format('d.m.Y') }} <span class="muted">(zostało dni: {{ (int) today()->diffInDays($site->demo_until) + 1 }})</span>
+                    @endif
+                </dd>
             </dl>
+
+            <form method="post" action="{{ route('sites.demo-extend', $site) }}" novalidate style="margin:1rem 0 1.5rem">
+                @csrf
+                <h3 style="margin:0 0 .4rem">Przedłuż dostęp do wersji demo</h3>
+                <p class="muted" id="demo-extend-hint" style="margin-top:0">Liczone od obecnego terminu, a gdy minął albo go nie ma — od dziś. Po terminie odwiedzający widzą „Demo straciło ważność”.
+                    Mail o przedłużeniu dostaje klient{{ $site->customer?->email ? ' ('.$site->customer->email.')' : ' (brak adresu e-mail klienta)' }} i administrator.</p>
+                <div class="actions">
+                    <button type="submit" class="btn secondary" name="mode" value="7">+7 dni</button>
+                    <button type="submit" class="btn secondary" name="mode" value="14">+14 dni</button>
+                    <button type="submit" class="btn secondary" name="mode" value="month">+1 miesiąc</button>
+                </div>
+                <div class="actions" style="margin-top:.75rem;align-items:flex-end">
+                    <div>
+                        <label for="demo_until"><strong>Do dnia</strong></label><br>
+                        <input type="date" id="demo_until" name="demo_until" min="{{ today()->toDateString() }}"
+                               value="{{ old('demo_until', $site->demo_until?->toDateString()) }}" aria-describedby="demo-extend-hint @error('demo_until') demo-until-error @enderror"
+                               @error('demo_until') aria-invalid="true" @enderror>
+                        @error('demo_until')<span id="demo-until-error" class="error-text">{{ $message }}</span>@enderror
+                    </div>
+                    <button type="submit" class="btn secondary" name="mode" value="date">Ustaw datę</button>
+                </div>
+            </form>
         @endif
         <form method="post" action="{{ route('sites.demo', $site) }}" novalidate>
             @csrf

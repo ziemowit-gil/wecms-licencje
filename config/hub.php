@@ -64,6 +64,9 @@ return [
     // Kontakt w sprawie płatności i licencji (pokazywany w CMS i na stronie płatności).
     'contact_email' => env('HUB_CONTACT_EMAIL', ''),
 
+    // Maile o przedłużeniu i wygaśnięciu wersji demo dla administratora (po przecinku); puste = contact_email, potem użytkownicy panelu.
+    'demo_notify_email' => env('HUB_DEMO_NOTIFY_EMAIL', ''),
+
     // Masowa korespondencja z listy klientów: ile maili w jednej partii (pierwsza od razu, kolejne co minutę z harmonogramu).
     'campaign_batch' => (int) env('HUB_CAMPAIGN_BATCH', 20),
 

@@ -65,6 +65,7 @@ Route::middleware('auth')->group(function () {
     Route::post('witryny/{site}/sprawdz', [SiteController::class, 'check'])->middleware('throttle:20,1')->name('sites.check');
     Route::post('witryny/{site}/zaloguj', [SiteController::class, 'adminLogin'])->middleware('throttle:20,1')->name('sites.admin-login');
     Route::post('witryny/{site}/demo', [SiteController::class, 'demo'])->middleware('throttle:20,1')->name('sites.demo');
+    Route::post('witryny/{site}/demo/przedluz', [SiteController::class, 'extendDemo'])->middleware('throttle:20,1')->name('sites.demo-extend');
     Route::post('witryny/{site}/demo/generuj', [SiteController::class, 'generateDemo'])->middleware('throttle:20,1')->name('sites.demo-generate');
     Route::post('witryny/{site}/demo/konta/wylacz', [SiteController::class, 'disableDemoAccounts'])->name('sites.demo-accounts-disable');
     Route::post('witryny/{site}/samodzielna', [SiteController::class, 'selfAdmin'])->name('sites.self-admin');

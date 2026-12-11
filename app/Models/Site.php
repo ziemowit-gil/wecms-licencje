@@ -36,7 +36,7 @@ class Site extends Model
 
     protected function casts(): array
     {
-        return ['bip_enabled' => 'boolean', 'permanent' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'demo_accounts' => 'encrypted:array', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime', 'self_admin_at' => 'datetime'];
+        return ['bip_enabled' => 'boolean', 'permanent' => 'boolean', 'demo_enabled' => 'boolean', 'demo_password' => 'encrypted', 'demo_accounts' => 'encrypted:array', 'last_seen_at' => 'datetime', 'last_report' => 'array', 'health' => 'array', 'health_checked_at' => 'datetime', 'self_admin_at' => 'datetime', 'demo_until' => 'date', 'demo_expired_notified_at' => 'datetime'];
     }
 
     public function customer(): BelongsTo
@@ -84,6 +84,26 @@ class Site extends Model
             $this->demo_password = $password;
             $this->demo_password_hash = password_hash($password, PASSWORD_BCRYPT);
         }
+        $this->save();
+    }
+
+    /** Wersja demo włączona i po terminie (ostatni dzień dostępu już minął). */
+    public function demoExpired(): bool
+    {
+        return $this->demo_enabled && $this->demo_until !== null && $this->demo_until->lt(today());
+    }
+
+    /** Nowy termin: „date” = podana data, 7 / 14 dni albo miesiąc od późniejszego z: dziś, obecny termin. */
+    public function extendDemo(string $mode, ?string $date = null): void
+    {
+        $base = $this->demo_until && $this->demo_until->gte(today()) ? $this->demo_until->copy() : today();
+        $this->demo_until = match ($mode) {
+            '7' => $base->addDays(7),
+            '14' => $base->addDays(14),
+            'month' => $base->addMonthNoOverflow(),
+            default => \Carbon\Carbon::parse($date)->startOfDay(),
+        };
+        $this->demo_expired_notified_at = null;
         $this->save();
     }
 
@@ -175,6 +195,8 @@ class Site extends Model
             'password_hash' => $this->demo_password_hash,
             // Napis paska na górze strony; pusty = CMS nie pokazuje paska (nadpisuje APP_PREVIEW_BAR z .env).
             'bar' => (string) $this->demo_bar,
+            // Ostatni dzień dostępu (Y-m-d) albo null; po nim CMS pokazuje „Demo straciło ważność”.
+            'until' => $this->demo_until?->toDateString(),
         ];
         if ($this->demo_accounts !== null) {
             // Bez haseł jawnych: CMS dostaje tylko skróty bcrypt.
